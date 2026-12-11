@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>间作 · 空间设计工作室</title>
+    <style>
+      :root {
+        --ink: #263b32;
+        --line: #d9ded6;
+        --paper: #f8f9f5;
+        --accent: #275b45;
+        --mute: #58695d;
+        font-family:
+          "DM Sans", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+        font-size: 14px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      button,
+      .button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+      }
+      button,
+      .button,
+      select,
+      input[type="number"] {
+        background: #fff;
+        border: 1px solid #cbd3c9;
+        border-radius: 6px;
+        color: var(--ink);
+        padding: 7px 11px;
+      }
+      button,
+      .button,
+      select {
+        cursor: pointer;
+      }
+      button:hover,
+      .button:hover {
+        background: #edf1e8;
+      }
+      button:focus-visible,
+      .button:focus-within,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid #89b499;
+      }
+      button:disabled {
+        opacity: 0.48;
+        cursor: default;
+      }
+      .primary {
+        background: var(--accent);
+        color: white;
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      .primary:hover {
+        background: #164731;
+      }
+      .button {
+        display: inline-flex;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+      }
+      .button input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        width: 100%;
+        cursor: pointer;
+      }
+      header {
+        height: 66px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 26px;
+        border-bottom: 1px solid var(--line);
+        gap: 12px;
+      }
+      header strong {
+        font-family: Georgia, "Noto Serif CJK SC", serif;
+        font-size: 24px;
+        letter-spacing: 0.12em;
+      }
+      header small {
+        color: var(--mute);
+        letter-spacing: 0.04em;
+        margin-left: 15px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 350px;
+        min-height: calc(100vh - 66px);
+      }
+      .workspace {
+        padding: 22px;
+        min-width: 0;
+        background: #eef1eb;
+      }
+      .toolbar,
+      .row,
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .bar {
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      .bar h1 {
+        font-size: 20px;
+        margin: 0;
+      }
+      .tabs button[aria-pressed="true"] {
+        background: var(--ink);
+        color: #fff;
+      }
+      .stage {
+        position: relative;
+        background: #e9ece5;
+        border: 1px solid #cbd4c9;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: clamp(390px, 65vh, 790px);
+        touch-action: none;
+      }
+      .stage canvas[hidden],
+      [hidden] {
+        display: none !important;
+      }
+      .stage footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #f8faf5e8;
+        border-top: 1px solid var(--line);
+        min-height: 43px;
+        padding: 6px 14px;
+        color: var(--mute);
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .tools {
+        margin-top: 12px;
+      }
+      .notice {
+        margin-top: 12px;
+        color: #304f3b;
+        border-left: 3px solid #799b7e;
+        padding: 5px 10px;
+        line-height: 1.5;
+      }
+      .notice[data-error="true"] {
+        border-color: #af6255;
+        color: #853f31;
+      }
+      aside {
+        padding: 20px;
+        background: #fff;
+        border-left: 1px solid var(--line);
+      }
+      h2 {
+        font-size: 17px;
+        margin: 0 0 11px;
+      }
+      section + section {
+        border-top: 1px solid var(--line);
+        margin-top: 16px;
+        padding-top: 15px;
+      }
+      p,
+      .hint {
+        color: var(--mute);
+        line-height: 1.6;
+        margin: 8px 0;
+      }
+      .row {
+        margin: 8px 0;
+      }
+      label.field {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--mute);
+      }
+      input[type="number"] {
+        width: 73px;
+      }
+      select {
+        max-width: 100%;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 76px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 9px;
+        width: 100%;
+        line-height: 1.55;
+        color: var(--ink);
+      }
+      #apply {
+        width: 100%;
+      }
+      #refs img {
+        width: 53px;
+        height: 38px;
+        object-fit: cover;
+        border-radius: 4px;
+      }
+      #log {
+        margin: 6px 0;
+        padding-left: 19px;
+        color: var(--mute);
+        line-height: 1.6;
+      }
+      details {
+        margin-top: 10px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--mute);
+      }
+      .tools input {
+        vertical-align: middle;
+      }
+      #editTools {
+        padding: 9px;
+        background: #f8faf6;
+        border-radius: 6px;
+      }
+      #map {
+        cursor: crosshair;
+      }
+      .swatch {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        border: 1px solid #0002;
+        border-radius: 50%;
+      }
+      #designLegend {
+        gap: 7px;
+        margin-top: 10px;
+        color: var(--mute);
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: minmax(0, 1fr) 300px;
+        }
+        aside,
+        .workspace {
+          padding: 14px;
+        }
+      }
+      @media (max-width: 700px) {
+        main {
+          display: block;
+        }
+        header {
+          height: auto;
+          min-height: 56px;
+          padding: 9px 12px;
+          flex-wrap: wrap;
+        }
+        header small {
+          display: none;
+        }
+        aside {
+          border-left: 0;
+        }
+        .stage canvas {
+          height: 48vh;
+          min-height: 300px;
+        }
+        .workspace {
+          padding: 10px;
+        }
+        .bar {
+          align-items: flex-start;
+        }
+        .bar h1 {
+          font-size: 17px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div><strong>间作</strong><small>空间设计工作室</small></div>
+      <div class="toolbar">
+        <button id="undo" disabled>撤销</button
+        ><label class="button"
+          >打开方案<input id="open" type="file" accept=".json" /></label
+        ><button id="save">保存方案</button
+        ><button id="shot">导出效果图</button>
+      </div>
+    </header>
+    <main>
+      <div class="workspace">
+        <div class="bar">
+          <h1 id="title"></h1>
+          <div class="toolbar tabs">
+            <button id="threeTab" aria-pressed="true">立体空间</button
+            ><button id="mapTab" aria-pressed="false">平面校对</button>
+          </div>
+        </div>
+        <div class="stage">
+          <canvas id="space" aria-label="可旋转的三维空间"></canvas
+          ><canvas
+            id="map"
+            hidden
+            aria-label="点击两点编辑墙线或矩形房间"
+          ></canvas>
+          <footer>
+            <span id="stats"></span
+            ><span id="gesture">拖动旋转 · 滚轮缩放</span>
+          </footer>
+        </div>
+        <div id="threeTools" class="tools toolbar">
+          <button id="iso">轴测</button><button id="top">俯视</button
+          ><label><input type="checkbox" id="cut" checked /> 剖开墙体</label>
+        </div>
+        <div id="editTools" class="tools" hidden>
+          <div class="toolbar">
+            <label
+              >工具
+              <select id="tool">
+                <option value="wall">补墙</option>
+                <option value="window">画窗段</option>
+                <option value="door">画门洞</option>
+                <option value="room">划定房间</option>
+                <option value="erase">移除线段</option>
+                <option value="eraseRoom">移除房间</option>
+              </select></label
+            ><select id="roomType" aria-label="房间用途"></select
+            ><button id="cancel">取消绘制</button>
+          </div>
+          <p id="editHint"></p>
+        </div>
+        <div id="status" class="notice" role="status" aria-live="polite">
+          可先在示例公寓试做设计，也可以导入自己的户型。
+        </div>
+      </div>
+      <aside>
+        <section>
+          <h2>户型与尺寸</h2>
+          <div class="row">
+            <label class="button"
+              >导入户型图<input id="plan" type="file" accept="image/*" /></label
+            ><button id="visionPlan" hidden>发送底图重新识别</button>
+          </div>
+          <div class="row">
+            <label class="field"
+              >图幅宽 m<input
+                id="width"
+                type="number"
+                min="1"
+                max="100"
+                step=".1" /></label
+            ><label class="field"
+              >层高 m<input
+                id="height"
+                type="number"
+                min="1.5"
+                max="6"
+                step=".1" /></label
+            ><button id="size">更新</button>
+          </div>
+          <p class="hint">
+            图幅宽包含底图留白。按已知尺寸换算后，可在平面图上校对墙线与房间。
+          </p>
+        </section>
+        <section>
+          <h2>装修设计</h2>
+          <div class="row">
+            <label
+              >作用范围
+              <select id="scope"></select
+            ></label>
+          </div>
+          <textarea
+            id="prompt"
+            maxlength="1500"
+            aria-label="设计要求"
+            placeholder="例如：客厅用中古风，胡桃木地板，添一盏落地灯"
+          ></textarea>
+          <div class="row">
+            <label class="button"
+              >加入参考图 / 视频<input
+                id="reference"
+                type="file"
+                accept="image/*,video/*" /></label
+            ><button id="clearRef" hidden>移除</button>
+          </div>
+          <div id="refs" class="row"></div>
+          <div class="row">
+            <label
+              >设计引擎
+              <select id="engine">
+                <option value="local">本地规则</option>
+                <option value="vision" disabled>视觉模型（需本地服务）</option>
+              </select></label
+            >
+          </div>
+          <p id="engineHint" class="hint">
+            本地可套用风格、调整材质和家具；参考媒体用于提取配色。
+          </p>
+          <label id="reviewOption" hidden
+            ><input type="checkbox" id="review" />
+            对照首版效果图再校正一次（两次模型调用）</label
+          >
+          <button class="primary" id="apply">应用设计</button>
+          <div id="designLegend" class="row"></div>
+          <details>
+            <summary>手动调整房间和家具</summary>
+            <p>选择一个房间后，可设置用途、配置家具或调整位置。</p>
+            <div class="row">
+              <select id="usage" aria-label="房间功能"></select
+              ><button id="furnish">按用途布置</button>
+            </div>
+            <div class="row">
+              <select id="kind" aria-label="家具种类"></select
+              ><button id="add">添加家具</button>
+            </div>
+            <div class="row">
+              <select id="placed" aria-label="已放家具"></select
+              ><button id="remove">删除家具</button>
+            </div>
+            <div class="row">
+              <label class="field"
+                >横向 %<input type="number" id="u" min="0" max="100" /></label
+              ><label class="field"
+                >纵向 %<input type="number" id="v" min="0" max="100" /></label
+              ><label class="field"
+                >角度<input
+                  id="angle"
+                  type="number"
+                  min="-360"
+                  max="360" /></label
+              ><button id="move">更新位置</button>
+            </div>
+          </details>
+        </section>
+        <section>
+          <h2>修改记录</h2>
+          <ol id="log"></ol>
+        </section>
+      </aside>
+    </main>
+    <script>
+      /*__STUDIO__*/
+    </script>
+  </body>
+</html>
