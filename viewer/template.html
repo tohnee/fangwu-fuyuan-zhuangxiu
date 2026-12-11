@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>叠墅 4 层立体复原 · 白模</title>
+<style>
+:root{
+  --bg:#f3f2ee; --panel:rgba(255,255,255,.92); --line:#dedad0; --ink:#2b2a26; --sub:#6f6b61;
+  --b2:#6b7f99; --b1:#4a8a8c; --f1:#b08348; --f2:#a86868;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;white-space:nowrap;
+  background:rgba(255,255,255,.86);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:3px;padding:2px 6px 2px 5px;font-size:11px;line-height:1.25;color:var(--ink);
+  box-shadow:0 1px 3px rgba(0,0,0,.07);transition:opacity .15s}
+.lb b{font-weight:600;margin-right:4px}
+.lb span{color:var(--sub);font-variant-numeric:tabular-nums}
+.lb:hover{background:#fff;border-color:var(--accent)}
+.panel{position:fixed;background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);
+  border-radius:8px;box-shadow:0 6px 24px rgba(40,36,28,.10);font-size:12.5px}
+#left{left:16px;top:16px;width:268px;padding:14px 14px 12px;max-height:calc(100vh - 32px);overflow:auto}
+#right{right:16px;top:16px;width:250px;padding:14px}
+#legend{left:16px;bottom:16px;padding:10px 12px}
+h1{font-size:15px;margin:0 0 2px;font-weight:650;letter-spacing:.02em}
+.sub{color:var(--sub);font-size:11.5px;margin-bottom:10px;line-height:1.5}
+.sec{font-size:11px;color:var(--sub);letter-spacing:.08em;margin:12px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:5px;
+  padding:5px 9px;cursor:pointer;transition:.12s}
+button:hover{border-color:#b9b3a5}
+.lvbtn{flex:1;display:flex;align-items:center;gap:6px;justify-content:center;padding:6px 4px;opacity:.45}
+.lvbtn.on{opacity:1;border-color:var(--c);box-shadow:inset 0 -2px 0 var(--c)}
+.lvbtn i{width:8px;height:8px;border-radius:2px;background:var(--c);display:inline-block}
+.vbtn{flex:1;padding:5px 4px;font-size:12px}
+label.ck{display:flex;align-items:center;gap:7px;padding:3px 0;cursor:pointer}
+label.ck input{accent-color:#5d594f;margin:0}
+input[type=range]{width:100%;accent-color:#5d594f;margin:4px 0 0}
+.val{float:right;color:var(--sub);font-variant-numeric:tabular-nums}
+#info .ih{font-weight:650;font-size:13.5px;padding-left:8px;border-left:3px solid var(--accent);margin-bottom:8px}
+#info table{width:100%;border-collapse:collapse}
+#info td{padding:3px 0;border-bottom:1px dashed var(--line)}
+#info td:first-child{color:var(--sub);width:74px}
+#info td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#info .note{margin-top:8px;color:var(--sub);font-size:11.5px;line-height:1.5}
+#info .empty{color:var(--sub);line-height:1.6}
+#legend .t{font-size:11px;color:var(--sub);margin-bottom:6px;letter-spacing:.08em}
+#legend .items{display:grid;grid-template-columns:auto auto;gap:3px 10px}
+#legend .it{display:flex;align-items:center;gap:5px;font-size:11.5px}
+#legend .sw{width:12px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.18)}
+#hint{position:fixed;right:16px;bottom:16px;font-size:11px;color:var(--sub);background:var(--panel);
+  border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+#scalebar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);height:10px;
+  border:1px solid #5d594f;border-top:0;background:rgba(255,255,255,.6)}
+#scalebar span{position:absolute;left:0;top:-17px;font-size:11px;color:var(--sub);white-space:nowrap}
+body.noui #scalebar{display:none}
+body.noui .panel,body.noui #hint{display:none}
+body.noui .lb{font-size:12px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+
+<div class="panel" id="left">
+  <h1>叠墅 4 层立体复原</h1>
+  <div class="sub">白模 · 楼板 / 墙体 / 门窗洞口 / 楼梯<br>几何由平面图自动提取，层高与楼梯按 GB 50096 规范取值</div>
+
+  <div class="sec">分层显示</div>
+  <div class="row">
+    <button class="lvbtn on" data-id="B2" style="--c:var(--b2)"><i></i>-2 层</button>
+    <button class="lvbtn on" data-id="B1" style="--c:var(--b1)"><i></i>-1 层</button>
+    <button class="lvbtn on" data-id="F1" style="--c:var(--f1)"><i></i>1 层</button>
+    <button class="lvbtn on" data-id="F2" style="--c:var(--f2)"><i></i>2 层</button>
+  </div>
+
+  <div class="sec">爆炸图 <span class="val" id="v-explode">0.00</span></div>
+  <input type="range" id="explode" min="0" max="1" step="0.01" value="0">
+
+  <div class="sec">空间缩放 <span class="val" id="v-scale">1.00×</span></div>
+  <input type="range" id="scale" min="0.25" max="4" step="0.05" value="1">
+
+  <div class="sec">视角</div>
+  <div class="row">
+    <button class="vbtn" data-view="iso">东南轴测</button>
+    <button class="vbtn" data-view="ne">西北轴测</button>
+    <button class="vbtn" data-view="top">俯视</button>
+    <button class="vbtn" data-view="front">南立面</button>
+    <button class="vbtn" data-view="side">东立面</button>
+    <button class="vbtn" data-view="low">仰视</button>
+  </div>
+
+  <div class="sec">显示</div>
+  <label class="ck"><input type="checkbox" id="t-labels" checked>房间名称与面积</label>
+  <label class="ck"><input type="checkbox" id="t-tint" checked>功能着色</label>
+  <label class="ck"><input type="checkbox" id="t-plan">叠加原平面图</label>
+
+  <div class="sec">剖切</div>
+  <label class="ck"><input type="checkbox" id="t-cut">启用剖切</label>
+  <div class="row" style="align-items:center;margin:4px 0 2px">
+    <span style="color:var(--sub);font-size:11.5px">方向</span>
+    <select id="cutdir" style="flex:1;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:#fff">
+      <option value="x">东西向（沿 X 切）</option>
+      <option value="y">南北向（沿 Y 切）</option>
+    </select>
+  </div>
+  <input type="range" id="cutpos" min="0.02" max="0.98" step="0.01" value="0.5">
+
+  <div class="sec">&nbsp;</div>
+  <button id="reset" style="width:100%">重置</button>
+</div>
+
+<div class="panel" id="right">
+  <div id="info"><div class="empty">点击任意房间地面或标签，查看该房间的图面标注面积、模型计算面积与层高。</div></div>
+</div>
+
+<div class="panel" id="legend">
+  <div class="t">功能着色</div>
+  <div class="items">
+    <div class="it"><span class="sw" style="background:#e8dcc8"></span>卧室</div>
+    <div class="it"><span class="sw" style="background:#e6e2d6"></span>客餐厅 / 玄关</div>
+    <div class="it"><span class="sw" style="background:#cfdde2"></span>卫生间</div>
+    <div class="it"><span class="sw" style="background:#d8d6d0"></span>储物间</div>
+    <div class="it"><span class="sw" style="background:#c9c6bd"></span>楼梯</div>
+    <div class="it"><span class="sw" style="background:#d7e2d2"></span>阳台 / 露台 / 花园</div>
+  </div>
+</div>
+
+<div id="hint">左键拖动旋转 · 右键拖动平移 · 滚轮缩放 · 点击房间查看信息</div>
+<div id="scalebar"><i></i><span>1 m（模型）</span></div>
+
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>

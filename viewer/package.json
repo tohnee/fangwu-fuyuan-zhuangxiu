@@ -1,0 +1,14 @@
+{
+  "name": "dieshu-4f-3d",
+  "version": "1.0.0",
+  "description": "叠墅 4 层立体复原：平面图 -> 可交互三维白模",
+  "scripts": {
+    "build": "python3 build.py",
+    "shot": "python3 shot.py"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  },
+  "private": true
+}
