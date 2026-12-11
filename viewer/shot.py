@@ -1,7 +1,8 @@
-import asyncio, sys, json
+import asyncio, os, sys
+from pathlib import Path
 from playwright.async_api import async_playwright
-import urllib.parse
-HTML='file:///workspace/output/'+urllib.parse.quote('叠墅4层立体复原.html')
+ROOT = Path(__file__).resolve().parents[1]
+HTML = (ROOT / 'dist' / '叠墅4层立体复原.html').as_uri()
 SHOTS=[
  # name, query, w, h
  ('01_overview',      'view=iso', 1600,1000),
@@ -22,10 +23,10 @@ SHOTS=[
 async def main():
     only = sys.argv[1:] if len(sys.argv)>1 else None
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+        b = await p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'), args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         for name,q,w,h in SHOTS:
             if only and name not in only: continue
-            pg = await b.new_page(viewport={'width':w,'height':h}, device_scale_factor=1)
+            pg = await b.new_page(viewport={'width':w,'height':h}, device_scale_factor=1, offline=True)
             errs=[]
             pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
             pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
@@ -33,8 +34,10 @@ async def main():
             await pg.wait_for_function('window.__ready===true', timeout=90000)
             await pg.evaluate('window.__paused=true; window.renderOnce(); window.renderOnce()')
             await pg.wait_for_timeout(400)
-            os.makedirs(os.path.join(HERE, '..', 'docs'), exist_ok=True)
-            await pg.screenshot(path=os.path.join(HERE, '..', 'docs', name + '.png'), timeout=60000)
+            if errs:
+                raise RuntimeError(f'{name}: {errs}')
+            (ROOT / 'docs').mkdir(exist_ok=True)
+            await pg.screenshot(path=ROOT / 'docs' / (name + '.png'), timeout=60000)
             print(name, 'errors:', errs[:3])
             await pg.close()
         await b.close()

@@ -538,16 +538,17 @@ def extract_rooms(lum, sat, lines, bbox, rooms_cfg, scale, splits=None):
 
 
 # ------------------------------------------------------------------ 主流程
-def process_level(lv):
+def process_level(lv, *, include_rooms=True):
     a, lum, sat = load(_resolve(lv['image']))
     bbox = plan_bbox(clean_mask(wall_mask(lum, sat)))
     chains = extract_scale(lum, bbox, lv['chains'])
     sx = chains['top']['scale'] if 'top' in chains else chains['bottom']['scale']
     sy = chains['left']['scale'] if 'left' in chains else chains['right']['scale']
     lines = extract_walls(lum, sat, chains, bbox, sx)
-    rooms, lab = extract_rooms(lum, sat, lines, bbox, lv['rooms'], sx, lv.get('splits'))
-    return dict(lum=lum, sat=sat, bbox=bbox, chains=chains, sx=sx, sy=sy,
-                lines=lines, rooms=rooms)
+    result = dict(lum=lum, sat=sat, bbox=bbox, chains=chains, sx=sx, sy=sy, lines=lines)
+    if include_rooms:
+        result['rooms'], _ = extract_rooms(lum, sat, lines, bbox, lv['rooms'], sx, lv.get('splits'))
+    return result
 
 
 if __name__ == '__main__':

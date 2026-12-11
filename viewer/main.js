@@ -332,9 +332,11 @@ function bounds() {
 }
 
 /* ---------- selection ---------- */
+const emptyInfo = document.querySelector('#info .empty').cloneNode(true);
 function select(level, index) {
-  state.sel = { level, index };
   const lv = GEOM.levels.find(l => l.id === level);
+  if (!lv || !Number.isInteger(index) || !lv.rooms[index]) return;
+  state.sel = { level, index };
   const r = lv.rooms[index];
   const box = document.getElementById('info');
   const d = r.label_area ? ((r.area - r.label_area) / r.label_area * 100) : null;
@@ -527,6 +529,7 @@ document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click'
 document.getElementById('reset').addEventListener('click', () => {
   for (const k of ORDER) state.levels[k] = true;
   state.explode = 0; state.cut = false; state.sel = null; state.scale = 1;
+  document.getElementById('info').replaceChildren(emptyInfo);
   document.getElementById('t-cut').checked = false;
   applyState(); setView('iso');
 });

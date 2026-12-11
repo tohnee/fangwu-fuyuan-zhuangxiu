@@ -9,6 +9,8 @@
   python3 plan2model.py                # 自动提取墙体
   python3 plan2model.py --walls curated  # 使用 config 中的人工量测墙体
 """
+import argparse
+from pathlib import Path
 import json, os, sys, math
 import numpy as np
 
@@ -21,6 +23,7 @@ def _resolve(p):
     return p if os.path.isabs(p) else os.path.join(ROOT, p)
 sys.path.insert(0, HERE)
 import extract as E
+from levels import by_level
 
 CFG = json.load(open(os.path.join(HERE, 'config.json')))
 STD = CFG['meta']['standards']
@@ -248,8 +251,13 @@ def build_stairs(core):
 
 # ------------------------------------------------------------------ 主流程
 def main():
-    mode = sys.argv[sys.argv.index('--walls') + 1] if '--walls' in sys.argv else 'merge'
-    ext = [E.process_level(lv) for lv in CFG['levels']]
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--walls', choices=('merge', 'auto', 'curated'), default='merge')
+    parser.add_argument('--output', type=Path, help='只写入指定的几何 JSON')
+    args = parser.parse_args()
+    mode = args.walls
+    by_level(CFG['levels'])
+    ext = [E.process_level(lv, include_rooms=False) for lv in CFG['levels']]
     frames = level_frames(ext)
     align(ext, frames)
 
@@ -274,9 +282,6 @@ def main():
             walls, openings, src = walls_from_merge(r, f, lv)
         mark_low(walls, f, lv)
         rooms = []
-        auto_by_name = {}
-        for rc, rm in zip(lv['rooms'], r['rooms']):
-            auto_by_name.setdefault(rc['name'], []).append(rm.get('px_area'))
         for rc in lv.get('rooms_px', []):
             pts = [f.pt(x, y) for (x, y) in rc['poly_px']]
             area = poly_area(pts)
@@ -323,10 +328,12 @@ def main():
                                            dx=lv['frame']['dx'], dy=lv['frame']['dy'])
                             for lv in out['levels']}
 
-    json.dump(out, open(os.path.join(HERE, 'geom.json'), 'w'), ensure_ascii=False, indent=1)
-    vdir = os.path.join(ROOT, 'viewer')
-    if os.path.isdir(vdir):
-        json.dump(out, open(os.path.join(vdir, 'geom.json'), 'w'), ensure_ascii=False, indent=1)
+    outputs = [args.output] if args.output else [Path(HERE) / 'geom.json']
+    if args.output is None and (Path(ROOT) / 'viewer').is_dir():
+        outputs.append(Path(ROOT) / 'viewer' / 'geom.json')
+    for path in outputs:
+        with path.open('w', encoding='utf-8') as stream:
+            json.dump(out, stream, ensure_ascii=False, indent=1)
     print('墙体来源: %s' % out['meta']['wall_source'])
     for (i, nw, no, nr, src) in report:
         print('  %-3s 墙体 %3d（自动 %d + 人工补 %d）  洞口 %3d  房间 %2d' %

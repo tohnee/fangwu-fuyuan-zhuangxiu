@@ -1,16 +1,25 @@
 # -*- coding: utf-8 -*-
 """自动提取墙体 vs 人工量测墙体：两套墙体的互相覆盖率（独立方法交叉验证）"""
 import json, os, subprocess, sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import numpy as np
+from levels import aligned
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STEP = 0.02
 
 
 def load(tag):
-    subprocess.run([sys.executable, 'plan2model.py', '--walls', tag], cwd=HERE,
-                   capture_output=True, text=True)
-    return json.load(open(os.path.join(HERE, 'geom.json')))
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp) / f'{tag}.json'
+        subprocess.run([sys.executable, 'plan2model.py', '--walls', tag, '--output', str(path)],
+                       cwd=HERE, check=True, stdout=subprocess.DEVNULL)
+        with path.open(encoding='utf-8') as stream:
+            model = json.load(stream)
+        if model['meta']['wall_source'] != tag:
+            raise ValueError(f'墙体来源不符: {tag}')
+        return model
 
 
 def bbox(walls):
@@ -31,15 +40,27 @@ def raster(walls, bb):
     return m
 
 
-A = load('auto')
-C = load('curated')
-print('%-3s %8s %8s %12s %12s' % ('层', '自动m²', '人工m²', '人工被覆盖', '自动被覆盖'))
-for la, lc in zip(A['levels'], C['levels']):
-    b1, b2 = bbox(la['walls']), bbox(lc['walls'])
-    bb = (min(b1[0], b2[0]), max(b1[1], b2[1]), min(b1[2], b2[2]), max(b1[3], b2[3]))
-    ma = raster(la['walls'], bb)
-    mc = raster(lc['walls'], bb)
-    inter = (ma & mc).sum()
-    print('%-3s %8.1f %8.1f %11.1f%% %11.1f%%' % (
-        la['id'], ma.sum() * STEP * STEP, mc.sum() * STEP * STEP,
-        100 * inter / max(1, mc.sum()), 100 * inter / max(1, ma.sum())))
+def main():
+    auto = load('auto')
+    curated = load('curated')
+    with (Path(HERE) / 'config.json').open(encoding='utf-8') as stream:
+        expected = json.load(stream)['levels']
+    aligned(expected, auto['levels'])
+    pairs = aligned(auto['levels'], curated['levels'])
+    print('层 自动墙m² 人工墙m² 交集/人工墙 交集/自动墙')
+    for la, lc in pairs:
+        walls = la['walls'] + lc['walls']
+        if walls:
+            bb = bbox(walls)
+            ma, mc = raster(la['walls'], bb), raster(lc['walls'], bb)
+            na, nc, inter = ma.sum(), mc.sum(), (ma & mc).sum()
+        else:
+            na = nc = inter = 0
+        def percent(total):
+            return f'{100 * inter / total:.1f}%' if total else '—'
+        print(f"{la['id']:3} {na * STEP**2:8.1f} {nc * STEP**2:8.1f} "
+              f"{percent(nc):>12} {percent(na):>12}")
+
+
+if __name__ == '__main__':
+    main()

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """校验：把模型墙体反算回原图像素，统计与原图墙体掩膜的重合度"""
 import json, os, sys
+from levels import aligned
 import numpy as np
 from PIL import Image
 from scipy import ndimage
@@ -15,7 +16,7 @@ def _resolve(p):
 CFG = json.load(open(os.path.join(HERE, 'config.json')))
 G = json.load(open(os.path.join(HERE, 'geom.json')))
 
-for lv, gl in zip(CFG['levels'], G['levels']):
+for lv, gl in aligned(CFG['levels'], G['levels']):
     a = np.asarray(Image.open(_resolve(lv['image'])).convert('RGB')).astype(np.int32)
     lum = 0.299 * a[:, :, 0] + 0.587 * a[:, :, 1] + 0.114 * a[:, :, 2]
     sat = a.max(axis=2) - a.min(axis=2)
@@ -36,11 +37,11 @@ for lv, gl in zip(CFG['levels'], G['levels']):
         sub = wall_d[max(0, py1):py2 + 1, max(0, px1):px2 + 1]
         if sub.size == 0:
             continue
-        rows.append((round(float(sub.mean()), 2), (px1, py1, px2, py2), i in ops))
+        rows.append((float(sub.mean()), (px1, py1, px2, py2), i in ops))
         tot += sub.size
         hit += sub.sum()
     solid = [r for r in rows if not r[2]]
-    print('%-3s 全部 %.1f%% | 无洞口实墙 %.1f%% (n=%d) | 最差 3 片 %s' % (
+    print('%-3s 墙片像素加权命中 %.1f%% | 无洞口墙片平均命中 %.1f%% (n=%d) | 最差 3 片 %s' % (
         lv['id'], 100 * hit / max(1, tot),
         100 * sum(r[0] for r in solid) / max(1, len(solid)), len(solid),
-        sorted(rows)[:3]))
+        [(round(v, 2), rect, op) for v, rect, op in sorted(rows)[:3]]))
