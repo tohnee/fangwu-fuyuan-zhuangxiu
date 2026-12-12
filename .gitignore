@@ -1,8 +1,7 @@
 node_modules/
 package-lock.json
+!viewer/package-lock.json
 __pycache__/
 *.pyc
 .DS_Store
 pipeline/geom.json
-
-agent/studio.html
