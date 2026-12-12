@@ -16,7 +16,9 @@ avoid duplicate or overlapping segments), rooms (non-overlapping interior rectan
 for irregular shapes use interior rectangles avoiding exterior), summary (brief Chinese including uncertain areas).
 Use only visible features. Room names in Chinese. Do not infer scale. Maximum 800 segments and 60 rooms.""",
     'design': """You are an interior designer. Modify the supplied current design according to the Chinese
-instruction and optional reference photos or equally spaced video frames. Use recurring material, light,
+instruction and optional selected reference frames. referenceStrength is 0 to 100, where
+100 means match the appearance closely and 25 means subtle influence. Explicit user instructions have priority.
+If given layoutIssues, address those geometry conflicts within scope without changing furniture size. Use recurring material, light,
 furniture shape, colors and layout evidence. Do not claim exact matching or metric accuracy. Preserve
 existing items and prior decisions unless the new instruction changes them. Never change architecture.
 Return JSON {style:{},rooms:[],summary:"..."}: style is a PATCH to the selected scope.

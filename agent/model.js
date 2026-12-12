@@ -261,7 +261,18 @@ export function validate(p) {
   if (!ok) throw Error("设计数据不符合格式或超出范围，已保留原方案。");
   return p;
 }
-export function design(p, text, scope, palette) {
+function mixColor(base, sample, weight) {
+  const parts = [1, 3, 5].map((i) => {
+    const start = parseInt(base.slice(i, i + 2), 16);
+    const end = parseInt(sample.slice(i, i + 2), 16);
+    return Math.round(start + (end - start) * weight)
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return "#" + parts.join("");
+}
+
+export function design(p, text, scope, palette, weight = 1) {
   const targets = scope === "all" ? p.rooms : [p.rooms[Number(scope)]];
   const style = scope === "all" ? p.style : targets[0].style;
   const changes = {};
@@ -276,8 +287,11 @@ export function design(p, text, scope, palette) {
     notes.push(name + "风格");
   }
   if (palette) {
-    Object.assign(changes, palette);
-    notes.push("参考配色");
+    for (const key of ["wall", "floor", "accent"]) {
+      const base = changes[key] ?? style[key] ?? p.style[key];
+      changes[key] = mixColor(base, palette[key], weight);
+    }
+    notes.push("参考配色 " + Math.round(weight * 100) + "%");
   }
   if (/暖光|暖灯/.test(text)) changes.light = "warm";
   if (/冷光|冷灯/.test(text)) changes.light = "cool";

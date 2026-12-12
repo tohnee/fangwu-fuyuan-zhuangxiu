@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { WALL_DEPTH } from "./layout.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
@@ -203,6 +204,25 @@ function article(kind, s) {
   }
   return group;
 }
+// Use the same unscaled meshes for plan checks and rendering, even if
+// WebGL is unavailable. The desk and chair, for example, are asymmetric.
+const sizes = new Map();
+export function measure(kind, style) {
+  const key = kind + ":" + style.form;
+  if (!sizes.has(key)) {
+    const sample = article(kind, style);
+    const bounds = new THREE.Box3().setFromObject(sample);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const size = bounds.getSize(new THREE.Vector3());
+    sizes.set(key, { width: size.x, depth: size.z, height: size.y, center });
+    sample.traverse((o) => {
+      o.geometry?.dispose();
+      o.material?.dispose();
+    });
+  }
+  return sizes.get(key);
+}
+
 export function viewport(canvas) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -218,8 +238,7 @@ export function viewport(canvas) {
   const ctl = new OrbitControls(camera, canvas);
   ctl.maxPolarAngle = Math.PI * 0.485;
   let group,
-    span = 10,
-    center = new THREE.Vector3();
+    fittedView = false;
   const sky = new THREE.HemisphereLight("#fff7e5", "#b7b6ab", 2);
   scene.add(sky);
   const sun = new THREE.DirectionalLight("#fff5dc", 2);
@@ -232,26 +251,51 @@ export function viewport(canvas) {
     renderer.render(scene, camera);
   }
   ctl.addEventListener("change", draw);
+  ctl.addEventListener("start", () => {
+    fittedView = null;
+  });
   new ResizeObserver(() => {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
-    if (w && h) {
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      draw();
-    }
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    if (group && fittedView !== null) view(fittedView);
+    else draw();
   }).observe(canvas);
+
   function view(top = false) {
-    camera.position
-      .copy(center)
-      .add(
-        new THREE.Vector3(...(top ? [0, 1, 0.001] : [0.82, 0.84, 1]))
-          .normalize()
-          .multiplyScalar(
-            span * Math.max(1.46, 1.55 / Math.max(0.25, camera.aspect)),
-          ),
-      );
+    fittedView = top;
+    const bounds = new THREE.Box3().setFromObject(group);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const back = new THREE.Vector3(
+      ...(top ? [0, 1, 0.001] : [0.82, 0.84, 1]),
+    ).normalize();
+    const right = new THREE.Vector3().crossVectors(camera.up, back).normalize();
+    const up = new THREE.Vector3().crossVectors(back, right);
+    const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    // Fit every corner to both axes of the frustum, including the nearer
+    // corners on narrow phones. Respect a manually orbited view on resize.
+    let distance = 1;
+    if (!bounds.isEmpty()) {
+      for (const x of [bounds.min.x, bounds.max.x])
+        for (const y of [bounds.min.y, bounds.max.y])
+          for (const z of [bounds.min.z, bounds.max.z]) {
+            const delta = new THREE.Vector3(x, y, z).sub(center);
+            const span = Math.max(
+              Math.abs(delta.dot(right)) / camera.aspect,
+              Math.abs(delta.dot(up)),
+            );
+            distance = Math.max(
+              distance,
+              delta.dot(back) + (1.09 * span) / slope,
+            );
+          }
+    }
+    camera.far = Math.max(2000, distance * 4);
+    camera.updateProjectionMatrix();
+    camera.position.copy(center).addScaledVector(back, distance);
     ctl.target.copy(center);
     ctl.update();
     draw();
@@ -271,8 +315,8 @@ export function viewport(canvas) {
     scene.add(group);
     const W = p.width,
       D = W / p.aspect;
-    span = Math.max(W, D);
-    center.set(W / 2, 0.18, D / 2);
+    const span = Math.max(W, D);
+    const center = new THREE.Vector3(W / 2, 0.18, D / 2);
     sun.target.position.copy(center);
     sun.position
       .copy(center)
@@ -319,19 +363,19 @@ export function viewport(canvas) {
       for (const f of r.items) {
         const obj = article(f.kind, s);
         obj.rotation.y = (f.angle * Math.PI) / 180;
-        const size = new THREE.Box3()
-            .setFromObject(obj)
-            .getSize(new THREE.Vector3()),
-          k = Math.min(1, (w * 0.87) / size.x, (d * 0.87) / size.z);
-        obj.scale.setScalar(k);
-        const clamp = (v, len, e) =>
-          Math.max(e / 2, Math.min(len - e / 2, v * len));
+        const { height, center } = measure(f.kind, s);
+        for (const mesh of obj.children) {
+          mesh.position.x -= center.x;
+          mesh.position.z -= center.z;
+        }
         obj.position.set(
-          r.x * W + clamp(f.u, w, size.x * k),
+          r.x * W + f.u * w,
           ["pendant", "track"].includes(f.kind)
-            ? p.height - size.y * k
-            : 0.025 + (f.kind === "rug" ? 0 : 0.02),
-          r.y * D + clamp(f.v, d, size.z * k),
+            ? p.height - height
+            : f.kind === "rug"
+              ? 0.012
+              : 0.034,
+          r.y * D + f.v * d,
         );
         group.add(obj);
       }
@@ -352,7 +396,7 @@ export function viewport(canvas) {
       const color = r?.style.wall || p.style.wall,
         H = cut ? Math.min(0.62, p.height) : p.height;
       const panel = (h, y, c) => {
-        const obj = box(len, h, 0.13, x * W, y, z * D, c);
+        const obj = box(len, h, WALL_DEPTH, x * W, y, z * D, c);
         obj.rotation.y = -Math.atan2(dz, dx);
         return obj;
       };
@@ -407,6 +451,7 @@ export function viewport(canvas) {
       }
     });
     if (fit) view();
+    else if (fittedView !== null) view(fittedView);
     else draw();
   }
   function reviewImage() {

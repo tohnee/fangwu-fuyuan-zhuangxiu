@@ -148,7 +148,45 @@ function scan(mask, w, h, vertical) {
         : { x1: a, y1: pos, x2: b, y2: pos, kind: "wall" };
     });
 }
-// Flood-fill enclosed cells. Skip open outlines and irregular zones requiring manual tracing.
+// Close short gaps only between aligned wall ends. Filling all gaps
+// between ink pixels would erase narrow corridors and small rooms.
+function sealGaps(walls, grid, n) {
+  for (const vertical of [true, false]) {
+    const lines = new Map();
+    for (const wall of walls) {
+      if ((wall.x1 === wall.x2) !== vertical) continue;
+      const offset = Math.round((vertical ? wall.x1 : wall.y1) * (n - 1));
+      const from = vertical ? wall.y1 : wall.x1;
+      const to = vertical ? wall.y2 : wall.x2;
+      if (!lines.has(offset)) lines.set(offset, []);
+      lines.get(offset).push([from, to]);
+    }
+    for (const [offset, spans] of lines) {
+      spans.sort((a, b) => a[0] - b[0]);
+      let last = -Infinity;
+      for (const [from, to] of spans) {
+        if (from - last <= 0.1) {
+          for (
+            let i = Math.round(last * (n - 1));
+            i <= Math.round(from * (n - 1));
+            i++
+          ) {
+            // Match the wall raster's three-cell thickness at the jambs.
+            for (
+              let j = Math.max(0, offset - 1);
+              j <= Math.min(n - 1, offset + 1);
+              j++
+            ) {
+              grid[vertical ? i * n + j : j * n + i] = 1;
+            }
+          }
+        }
+        last = Math.max(last, to);
+      }
+    }
+  }
+}
+
 function zones(walls) {
   const n = 128,
     grid = new Uint8Array(n * n);
@@ -160,22 +198,7 @@ function zones(walls) {
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) grid[y * n + x] = 1;
   }
-  // A short gap between collinear ink segments often represents a doorway.
-  // Close it only for room detection. The visible opening remains in the model.
-  const original = grid.slice();
-  for (let row = 0; row < n; row++) {
-    for (const vertical of [false, true]) {
-      const index = (col) => (vertical ? col * n + row : row * n + col);
-      let last = -1;
-      for (let col = 0; col < n; col++) {
-        if (!original[index(col)]) continue;
-        if (last >= 0 && col - last <= n * 0.1) {
-          for (let gap = last + 1; gap < col; gap++) grid[index(gap)] = 1;
-        }
-        last = col;
-      }
-    }
-  }
+  sealGaps(walls, grid, n);
   const rooms = [];
   for (let i = 0; i < grid.length; i++) {
     if (grid[i]) continue;
@@ -230,10 +253,19 @@ export function extract(canvas) {
     h = c.height,
     pix = c.getContext("2d").getImageData(0, 0, w, h).data;
   const mask = new Uint8Array(w * h);
-  for (let i = 0; i < mask.length; i++)
-    mask[i] =
-      0.299 * pix[i * 4] + 0.587 * pix[i * 4 + 1] + 0.114 * pix[i * 4 + 2] <
-      118;
+  const histogram = new Uint32Array(256);
+  for (let i = 0; i < mask.length; i++) {
+    mask[i] = Math.round(
+      0.299 * pix[i * 4] + 0.587 * pix[i * 4 + 1] + 0.114 * pix[i * 4 + 2],
+    );
+    histogram[mask[i]]++;
+  }
+  // Use the 90th percentile to estimate paper brightness on grey scans.
+  let paper = 255;
+  let count = histogram[paper];
+  while (paper > 0 && count < mask.length * 0.1) count += histogram[--paper];
+  const threshold = Math.min(190, paper - 45);
+  for (let i = 0; i < mask.length; i++) mask[i] = mask[i] < threshold;
   const walls = [...scan(mask, w, h, false), ...scan(mask, w, h, true)];
   if (walls.length > 800)
     throw Error("图面线条过密，请裁剪到单层或使用视觉模型识别");

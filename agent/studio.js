@@ -12,7 +12,9 @@ import {
   validStyle,
 } from "./model.js";
 import { frames, extract, referencePalette, imageFrom } from "./media.js";
-import { viewport } from "./scene.js";
+import { viewport, measure } from "./scene.js";
+import { calibratedWidth, drawSegment } from "./plan.js";
+import { inspectLayout, repairLayout, corners } from "./layout.js";
 
 const $ = (id) => document.getElementById(id),
   options = (el, pairs) =>
@@ -28,8 +30,9 @@ options(
 );
 let p = demo(),
   undo = [],
+  redo = [],
+  layout = null,
   refs = [],
-  palette = null,
   first = null,
   box = null,
   back = null,
@@ -44,6 +47,7 @@ function note(message, error = false) {
 function commit(next, msg, fit = false) {
   next.history = [...next.history.slice(-39), msg.slice(0, 2000)];
   validate(next);
+  redo.length = 0;
   undo.push(p);
   if (undo.length > 15) undo.shift();
   p = next;
@@ -115,6 +119,29 @@ function objects() {
   $("v").value = current ? Math.round(current.v * 100) : "";
   $("angle").value = current?.angle ?? "";
   const s = { ...p.style, ...r?.style };
+  $("roomSize").hidden = !r;
+  if (r) {
+    const width = p.width * r.w,
+      depth = (p.width * r.h) / p.aspect;
+    $("roomSize").textContent =
+      "房间区域约 " +
+      width.toFixed(2) +
+      " × " +
+      depth.toFixed(2) +
+      " m · " +
+      (width * depth).toFixed(1) +
+      " m²";
+  }
+  $("furnitureSize").textContent = "";
+  if (current) {
+    const size = measure(current.kind, s);
+    $("furnitureSize").textContent =
+      "模型占地 " +
+      size.width.toFixed(2) +
+      " × " +
+      size.depth.toFixed(2) +
+      " m";
+  }
   $("designLegend").replaceChildren(
     ...["wall", "floor", "accent"].map((k) => {
       const d = document.createElement("span");
@@ -136,6 +163,41 @@ function objects() {
     ),
   );
 }
+function focusItem(b) {
+  $("scope").value = String(b.room);
+  objects();
+  $("placed").selectedIndex = b.index;
+  $("manual").open = true;
+  objects();
+  show("map");
+}
+
+function reportLayout() {
+  layout = inspectLayout(p, measure);
+  $("layout").hidden = !layout.items.length;
+  $("layoutStatus").textContent = layout.total
+    ? "布局检查 · " + layout.total + " 处需要核对"
+    : "布局检查 · 未发现家具占地冲突";
+  $("repair").hidden = $("layoutHint").hidden = !layout.total;
+  $("layoutItems").replaceChildren(
+    ...layout.issues.slice(0, 6).map((issue) => {
+      const button = document.createElement("button");
+      button.textContent = issue.message;
+      button.onclick = () => focusItem(issue.items[0]);
+      return button;
+    }),
+  );
+}
+
+on("repair", () => {
+  const next = copy(p);
+  const scope = $("scope").value;
+  const moved = repairLayout(next, scope, measure);
+  if (!moved)
+    throw Error("所选范围内没有可自动移开的家具，请核对房间尺寸或手动调整。");
+  commit(next, "已移动 " + moved + " 件家具，请查看布局检查结果。");
+});
+
 function refresh(fit = false) {
   $("title").textContent = p.name;
   $("stats").textContent =
@@ -143,6 +205,7 @@ function refresh(fit = false) {
   $("width").value = p.width;
   $("height").value = p.height;
   $("undo").disabled = !undo.length;
+  $("redo").disabled = !redo.length;
   const key = $("scope").value;
   options($("scope"), [
     ["all", "全屋"],
@@ -152,6 +215,7 @@ function refresh(fit = false) {
     $("scope").value = key;
   objects();
   syncBack();
+  reportLayout();
   scene?.paint(p, $("cut").checked, fit);
   drawMap();
   engineHint();
@@ -210,6 +274,29 @@ function drawMap() {
     ctx.font = "13px sans-serif";
     ctx.fillText(r.name, (r.x + r.w * 0.1) * dw, (r.y + r.h * 0.52) * dh);
   });
+  for (const b of layout?.items ?? []) {
+    const selected =
+      String(b.room) === $("scope").value &&
+      b.index === $("placed").selectedIndex;
+    const problem = layout.flagged.has(b);
+    ctx.beginPath();
+    for (const [x, z] of corners(b))
+      ctx.lineTo((x * dw) / p.width, (z * dh * p.aspect) / p.width);
+    ctx.closePath();
+    ctx.strokeStyle = selected ? "#165ea1" : problem ? "#ac4721" : "#52765e";
+    ctx.lineWidth = selected ? 3 : 1;
+    ctx.fillStyle = problem ? "#d75a3740" : "#879f851c";
+    ctx.fill();
+    ctx.stroke();
+    if (selected || problem) {
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fillText(
+        String(b.index + 1),
+        (b.x * dw) / p.width,
+        (b.z * dh * p.aspect) / p.width,
+      );
+    }
+  }
   for (const w of p.walls) {
     ctx.strokeStyle = { wall: "#375a47", window: "#377c9e", door: "#b18049" }[
       w.kind
@@ -231,16 +318,26 @@ function hint() {
   first = null;
   const k = $("tool").value;
   $("roomType").hidden = k !== "room";
-  $("editHint").textContent =
-    k === "erase"
-      ? "点击要移除的线段。"
-      : k === "eraseRoom"
-        ? "点击房间内部以移除该区域和家具。"
-        : k === "room"
-          ? "依次点击房间两个对角，按选定用途布置。"
-          : "依次点击线段两端。改画门窗时，先移除原墙，再分段补墙。";
+  $("scaleLabel").hidden = k !== "scale";
+  const hints = {
+    erase: "点击要移除的线段。",
+    eraseRoom: "点击房间内部以移除该区域和家具。",
+    room: "依次点击房间两个对角，按选定用途布置。",
+    scale:
+      "先输入实际长度，再点击底图上这段尺寸的两个端点。图幅宽包含底图留白。",
+    wall: "依次点击墙段两端。",
+    window: "点击同一段墙上的两个窗边，自动切墙。也可在空隙中补窗。",
+    door: "点击同一段墙上的两个门边，自动切墙。也可在空隙中补门。",
+  };
+  $("editHint").textContent = hints[k];
   drawMap();
 }
+on("calibrate", () => {
+  $("tool").value = "scale";
+  show("map");
+  hint();
+  $("scaleLength").focus();
+});
 $("tool").onchange = hint;
 $("map").onclick = (e) => {
   try {
@@ -278,6 +375,8 @@ $("map").onclick = (e) => {
       if (idx >= 0) change("已移除线段", (q) => q.walls.splice(idx, 1));
       return;
     }
+    if (kind === "scale" && !($("scaleLength").valueAsNumber > 0))
+      throw Error("请先输入实际长度（米）");
     if (!first) {
       first = { x, y };
       drawMap();
@@ -285,6 +384,22 @@ $("map").onclick = (e) => {
     }
     const a = first;
     first = null;
+    if (kind === "scale") {
+      const width = calibratedWidth(
+        p.aspect,
+        a,
+        { x, y },
+        $("scaleLength").valueAsNumber,
+      );
+      change(
+        "已标定，图幅宽为 " + width + " 米。请复核房间和家具尺寸。",
+        (q) => {
+          q.width = width;
+        },
+        true,
+      );
+      return;
+    }
     if (kind === "room") {
       const r = room(
         $("roomType").value,
@@ -297,7 +412,7 @@ $("map").onclick = (e) => {
       change("已划定" + r.name + "并布置家具", (q) => q.rooms.push(r));
     } else
       change("已更新墙体与门窗", (q) =>
-        q.walls.push({ kind, x1: a.x, y1: a.y, x2: x, y2: y }),
+        drawSegment(q.walls, kind, a, { x, y }, box),
       );
   } catch (err) {
     first = null;
@@ -329,7 +444,10 @@ $("scope").onchange = () => {
   objects();
   drawMap();
 };
-$("placed").onchange = objects;
+$("placed").onchange = () => {
+  objects();
+  drawMap();
+};
 on("furnish", () => {
   const i = selected();
   change("已按" + $("usage").value + "重新布置该房间", (q) => {
@@ -340,6 +458,9 @@ on("furnish", () => {
 on("add", () => {
   const i = selected();
   change("已添加家具", (q) => q.rooms[i].items.push(item($("kind").value)));
+  $("placed").selectedIndex = p.rooms[i].items.length - 1;
+  objects();
+  drawMap();
 });
 on("remove", () => {
   const i = selected(),
@@ -361,27 +482,42 @@ on("move", () => {
 });
 function clearMedia() {
   refs = [];
-  palette = null;
+  $("referenceOptions").hidden = true;
   $("refs").replaceChildren();
   $("clearRef").hidden = true;
 }
 on("clearRef", clearMedia);
+function selectedFrames() {
+  return refs.filter((ref) => ref.checkbox.checked);
+}
+
+function updateReferenceCount() {
+  const count = selectedFrames().length;
+  $("referenceCount").textContent =
+    "已选 " + count + " / " + refs.length + " 帧";
+}
+
 upload("reference", async (file) => {
+  clearMedia();
   note("正在读取参考画面…");
-  const canvases = await frames(file, true),
-    swatches = referencePalette(canvases);
-  refs = canvases.map((c) => c.toDataURL("image/jpeg", 0.8));
-  palette = swatches;
-  $("refs").replaceChildren(
-    ...refs.map((url, i) => {
-      const im = new Image();
-      im.src = url;
-      im.alt = "参考画面 " + (i + 1);
-      return im;
-    }),
-  );
-  $("clearRef").hidden = false;
-  note("已读入 " + refs.length + " 个参考画面，点击应用设计即可使用。");
+  const canvases = await frames(file, true);
+  refs = canvases.map((canvas, i) => {
+    const url = canvas.toDataURL("image/jpeg", 0.8);
+    const im = new Image();
+    im.src = url;
+    im.alt = "参考画面 " + (i + 1);
+    const label = document.createElement("label");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = true;
+    checkbox.onchange = updateReferenceCount;
+    label.append(checkbox, im);
+    $("refs").append(label);
+    return { url, canvas, checkbox };
+  });
+  $("clearRef").hidden = $("referenceOptions").hidden = false;
+  updateReferenceCount();
+  note("只使用勾选的画面。可排除片头、人物或无关场景，再应用设计。");
 });
 async function model(mode, instruction, state, images) {
   const res = await fetch("/api/design", {
@@ -432,6 +568,8 @@ upload("plan", async (file) => {
     rooms: result.rooms,
     history: [],
   };
+  validate(next);
+  $("scope").value = "all";
   commit(
     next,
     (result.summary || "本地线段识别完成") +
@@ -440,6 +578,8 @@ upload("plan", async (file) => {
     true,
   );
   clearMedia();
+  $("tool").value = "wall";
+  hint();
   show("map");
 });
 on("visionPlan", async () => {
@@ -455,6 +595,27 @@ on("visionPlan", async () => {
   );
   show("map");
 });
+// Only forward the editable scene data. Keep file names, the plan image
+// and any extra fields in imported projects on the user's device.
+function geometryForModel({ width, aspect, height, style, walls, rooms }) {
+  return {
+    width,
+    aspect,
+    height,
+    style,
+    walls: walls.map(({ kind, x1, x2, y1, y2 }) => ({ kind, x1, x2, y1, y2 })),
+    rooms: rooms.map(({ name, x, y, w, h, style, items }) => ({
+      name,
+      x,
+      y,
+      w,
+      h,
+      style,
+      items: items.map(({ kind, u, v, angle }) => ({ kind, u, v, angle })),
+    })),
+  };
+}
+
 function applyModel(q, result, scope) {
   if (
     !validStyle(result.style, true) ||
@@ -487,16 +648,24 @@ on("apply", async () => {
   const text = $("prompt").value.trim(),
     scope = $("scope").value,
     q = copy(p);
-  if (!text && !refs.length) throw Error("请输入设计要求或选择参考媒体");
+  const selected = selectedFrames();
+  const images = selected.map((ref) => ref.url);
+  const strength = Number($("referenceStrength").value);
+  if (!text && !images.length) throw Error("请输入设计要求或选择参考媒体");
   let summary;
   if ($("engine").value === "vision") {
     note("正在分析空间和参考风格…");
-    const { source, history, ...geometry } = q;
+    const geometry = geometryForModel(q);
     const result = await model(
       "design",
       text || "根据参考画面装修选定空间。",
-      { scope, geometry, recent: history.slice(-5) },
-      refs,
+      {
+        scope,
+        geometry,
+        recent: q.history.slice(-5),
+        referenceStrength: images.length ? strength : 0,
+      },
+      images,
     );
     applyModel(q, result, scope);
     validate(q);
@@ -510,12 +679,20 @@ on("apply", async () => {
       scene.paint(q, true, true);
       try {
         note("正在对照首版效果图校正材质、颜色和布局…");
-        const { source, history, ...candidate } = q;
+        const candidate = geometryForModel(q);
         const revision = await model(
           "review",
           text || "贴近参考画面的风格。",
-          { scope, geometry: candidate, firstPass: summary },
-          [scene.reviewImage(), ...refs],
+          {
+            scope,
+            geometry: candidate,
+            firstPass: summary,
+            referenceStrength: images.length ? strength : 0,
+            layoutIssues: inspectLayout(q, measure).issues.map(
+              (issue) => issue.message,
+            ),
+          },
+          [scene.reviewImage(), ...images],
         );
         applyModel(q, revision, scope);
         validate(q);
@@ -535,6 +712,9 @@ on("apply", async () => {
         "户型中尚未标注这个房间用途。请选择房间，在手动调整里设置用途，或直接对所选房间应用设计。",
       );
     }
+    const palette = selected.length
+      ? referencePalette(selected.map((ref) => ref.canvas))
+      : null;
     const named =
       scope === "all"
         ? q.rooms
@@ -546,10 +726,13 @@ on("apply", async () => {
     summary = named.length
       ? named
           .map(
-            (i) => q.rooms[i].name + "：" + design(q, text, String(i), palette),
+            (i) =>
+              q.rooms[i].name +
+              "：" +
+              design(q, text, String(i), palette, strength / 100),
           )
           .join("；")
-      : design(q, text, scope, palette);
+      : design(q, text, scope, palette, strength / 100);
   }
   commit(
     q,
@@ -583,18 +766,23 @@ on("shot", async () => {
 upload("open", async (file) => {
   if (file.size > 6000000) throw Error("方案文件过大");
   const next = validate(JSON.parse(await file.text()));
+  $("scope").value = "all";
   commit(next, "已打开保存的方案", true);
   clearMedia();
   show("three");
 });
-on("undo", () => {
-  if (undo.length) {
-    p = undo.pop();
-    first = null;
-    refresh(true);
-    note("已撤销上一步");
-  }
-});
+function restore(from, to, message) {
+  if (!from.length) return;
+  to.push(p);
+  const next = from.pop();
+  if (next.source !== p.source) clearMedia();
+  p = next;
+  first = null;
+  refresh(true);
+  note(message);
+}
+on("undo", () => restore(undo, redo, "已撤销上一步"));
+on("redo", () => restore(redo, undo, "已重做上一步"));
 try {
   scene = viewport($("space"));
 } catch {
