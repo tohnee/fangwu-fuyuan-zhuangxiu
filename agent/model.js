@@ -7,9 +7,19 @@ export const roomTypes = [
   "卫生间",
   "书房",
   "玄关",
+  "走廊",
   "其他",
 ];
-export const surfaces = ["oak", "walnut", "stone", "tile", "concrete"];
+export const surfaces = [
+  "oak",
+  "walnut",
+  "stone",
+  "tile",
+  "concrete",
+  "terracotta",
+  "parquet",
+  "slate",
+];
 export const fittings = [
   "sofa",
   "coffee",
@@ -43,6 +53,61 @@ export const labels = [
   "轨道灯",
 ];
 const styles = [
+  [
+    "托斯卡纳",
+    /托斯卡纳|托斯坎|tuscan/i,
+    "#eed2a1",
+    "#b86b46",
+    "#65744c",
+    "terracotta",
+    "warm",
+    "soft",
+    "paint",
+  ],
+  [
+    "美式",
+    /美式|美国乡村|american/i,
+    "#e4e7ea",
+    "#906548",
+    "#354f6c",
+    "walnut",
+    "neutral",
+    "soft",
+    "panel",
+  ],
+  [
+    "法国庄园",
+    /法国庄园|法式庄园|法式乡村|french (manor|country|chateau)/i,
+    "#fff3dc",
+    "#d2af81",
+    "#809b9c",
+    "parquet",
+    "warm",
+    "soft",
+    "panel",
+  ],
+  [
+    "徽派",
+    /徽派|徽州|huizhou/i,
+    "#f5f4ed",
+    "#727a7a",
+    "#465751",
+    "slate",
+    "neutral",
+    "linear",
+    "paint",
+  ],
+  [
+    "中国风",
+    /中国风|中式|东方古典|chinese/i,
+    "#f0e0bc",
+    "#95633f",
+    "#973e32",
+    "walnut",
+    "warm",
+    "linear",
+    "paint",
+  ],
   [
     "原木",
     /原木|日式|侘寂|自然|japandi/i,
@@ -104,15 +169,64 @@ const styles = [
     "soft",
   ],
 ];
-export const defaultStyle = Object.freeze({
-  wall: "#eee8db",
-  floor: "#c19b71",
-  accent: "#82947b",
-  surface: "oak",
-  light: "warm",
-  form: "soft",
-  wallFinish: "paint",
-});
+export const presets = styles.map(
+  ([name, pattern, wall, floor, accent, surface, light, form, finish]) => ({
+    name,
+    pattern,
+    values: Object.freeze({
+      preset: name,
+      wall,
+      floor,
+      accent,
+      surface,
+      light,
+      form,
+      wallFinish:
+        finish ||
+        { 原木: "fluted", 奶油: "panel", 复古: "panel", 工业: "brick" }[name] ||
+        "paint",
+    }),
+  }),
+);
+export const defaultStyle = presets.find((s) => s.name === "原木").values;
+
+export const zonesOf = (r) => r.parts ?? [r];
+export const areaOf = (r) => zonesOf(r).reduce((sum, z) => sum + z.w * z.h, 0);
+export const contains = (r, x, y, pad = 0) =>
+  zonesOf(r).some(
+    (z) =>
+      x >= z.x - pad &&
+      x <= z.x + z.w + pad &&
+      y >= z.y - pad &&
+      y <= z.y + z.h + pad,
+  );
+function validParts(r) {
+  if (r.parts === undefined) return true;
+  return (
+    Array.isArray(r.parts) &&
+    r.parts.length > 0 &&
+    r.parts.length <= 64 &&
+    r.parts.every(
+      (z, i, parts) =>
+        z &&
+        finite(z.x, r.x, r.x + r.w) &&
+        finite(z.y, r.y, r.y + r.h) &&
+        finite(z.w, 1e-8, 1) &&
+        finite(z.h, 1e-8, 1) &&
+        z.x + z.w <= r.x + r.w + 1e-7 &&
+        z.y + z.h <= r.y + r.h + 1e-7 &&
+        parts
+          .slice(0, i)
+          .every(
+            (other) =>
+              other.x + other.w <= z.x + 1e-9 ||
+              z.x + z.w <= other.x + 1e-9 ||
+              other.y + other.h <= z.y + 1e-9 ||
+              z.y + z.h <= other.y + 1e-9,
+          ),
+    )
+  );
+}
 export const room = (name, x, y, w, h) => ({
   name,
   x,
@@ -137,12 +251,20 @@ export function demo() {
       [0.95, 0.06, 0.95, 0.94],
       [0.05, 0.94, 0.72, 0.94],
       [0.84, 0.94, 0.95, 0.94],
-      [0.05, 0.06, 0.05, 0.94],
+      [0.05, 0.06, 0.05, 0.24],
+      [0.05, 0.56, 0.05, 0.94],
       [0.59, 0.06, 0.59, 0.39],
       [0.59, 0.52, 0.59, 0.94],
       [0.59, 0.58, 0.78, 0.58],
       [0.88, 0.58, 0.95, 0.58],
-    ].map((v) => wall(...v)),
+    ]
+      .map((v) => wall(...v))
+      .concat([
+        { ...wall(0.05, 0.24, 0.05, 0.56), kind: "window" },
+        { ...wall(0.72, 0.94, 0.84, 0.94), kind: "door" },
+        { ...wall(0.59, 0.39, 0.59, 0.52), kind: "door" },
+        { ...wall(0.78, 0.58, 0.88, 0.58), kind: "door" },
+      ]),
     rooms: [
       room("客厅", 0.05, 0.06, 0.54, 0.88),
       room("卧室", 0.59, 0.06, 0.36, 0.52),
@@ -156,6 +278,21 @@ export function demo() {
 export function item(kind, u = 0.5, v = 0.5, angle = 0) {
   return { kind, u, v, angle };
 }
+export function usageOf(name) {
+  for (const [pattern, usage] of [
+    [/主卧|次卧|卧室|儿童房|客房|老人房|bedroom/i, "卧室"],
+    [/厨房|西厨|中厨|kitchen/i, "厨房"],
+    [/卫浴|卫生间|主卫|客卫|厕所|浴室|bathroom/i, "卫生间"],
+    [/客厅|起居|客餐厅|living/i, "客厅"],
+    [/餐厅|dining/i, "餐厅"],
+    [/书房|办公室|study/i, "书房"],
+    [/走道|走廊|过道|corridor/i, "走廊"],
+    [/玄关|门厅|入户/i, "玄关"],
+  ])
+    if (pattern.test(name)) return usage;
+  return "其他";
+}
+
 export function furnish(r) {
   const layouts = {
     客厅: [
@@ -186,14 +323,16 @@ export function furnish(r) {
       ["lamp", 0.15, 0.73],
     ],
     玄关: [["wardrobe", 0.5, 0.24]],
+    走廊: [["track", 0.5, 0.5]],
   };
-  r.items = (layouts[r.name] || []).map((v) => item(...v));
+  r.items = (layouts[usageOf(r.name)] || []).map((v) => item(...v));
 }
 const finite = (x, min, max) => Number.isFinite(x) && x >= min && x <= max;
 const hex = (x) => typeof x === "string" && /^#[\da-f]{6}$/i.test(x);
 export function validStyle(s, partial = false) {
   if (!s || typeof s !== "object" || Array.isArray(s)) return false;
   const checks = {
+    preset: (v) => presets.some((s) => s.name === v),
     wallFinish: (v) => ["paint", "panel", "brick", "fluted"].includes(v),
     wall: hex,
     floor: hex,
@@ -205,13 +344,16 @@ export function validStyle(s, partial = false) {
   return (
     Object.keys(s).every((k) => Object.hasOwn(checks, k) && checks[k](s[k])) &&
     (partial ||
-      Object.keys(defaultStyle).every((k) => k === "wallFinish" || k in s))
+      Object.keys(defaultStyle).every(
+        (k) => k === "wallFinish" || k === "preset" || k in s,
+      ))
   );
 }
 export function validate(p) {
   const point = (v) => finite(v, 0, 1);
   const ok =
     p?.version === 1 &&
+    (p.estimatedScale === undefined || typeof p.estimatedScale === "boolean") &&
     typeof p.name === "string" &&
     p.name.length <= 180 &&
     finite(p.width, 1, 100) &&
@@ -228,6 +370,7 @@ export function validate(p) {
         w &&
         [w.x1, w.y1, w.x2, w.y2].every(point) &&
         Math.hypot(w.x2 - w.x1, w.y2 - w.y1) > 0.001 &&
+        (w.inferred === undefined || typeof w.inferred === "boolean") &&
         ["wall", "window", "door"].includes(w.kind),
     ) &&
     Array.isArray(p.rooms) &&
@@ -242,6 +385,8 @@ export function validate(p) {
         [r.w, r.h].every((v) => finite(v, 0.015, 1)) &&
         r.x + r.w <= 1.00001 &&
         r.y + r.h <= 1.00001 &&
+        validParts(r) &&
+        (r.inferred === undefined || typeof r.inferred === "boolean") &&
         validStyle(r.style, true) &&
         Array.isArray(r.items) &&
         r.items.length <= 30 &&
@@ -277,14 +422,10 @@ export function design(p, text, scope, palette, weight = 1) {
   const style = scope === "all" ? p.style : targets[0].style;
   const changes = {};
   const notes = [];
-  const preset = styles.find((s) => s[1].test(text));
+  const preset = presets.find((s) => s.pattern.test(text));
   if (preset) {
-    const [name, , wall, floor, accent, surface, light, form] = preset;
-    Object.assign(changes, { wall, floor, accent, surface, light, form });
-    changes.wallFinish =
-      { 原木: "fluted", 奶油: "panel", 复古: "panel", 工业: "brick" }[name] ||
-      "paint";
-    notes.push(name + "风格");
+    Object.assign(changes, preset.values);
+    notes.push(preset.name + "风格");
   }
   if (palette) {
     for (const key of ["wall", "floor", "accent"]) {
@@ -296,9 +437,12 @@ export function design(p, text, scope, palette, weight = 1) {
   if (/暖光|暖灯/.test(text)) changes.light = "warm";
   if (/冷光|冷灯/.test(text)) changes.light = "cool";
   if (/中性光/.test(text)) changes.light = "neutral";
+  if (/陶砖|赤陶/.test(text)) changes.surface = "terracotta";
+  if (/青砖|青石/.test(text)) changes.surface = "slate";
   if (/瓷砖/.test(text)) changes.surface = "tile";
   if (/木地板/.test(text)) changes.surface = "oak";
   if (/胡桃木地板/.test(text)) changes.surface = "walnut";
+  if (/人字拼|鱼骨拼/.test(text)) changes.surface = "parquet";
   if (/砖墙/.test(text)) changes.wallFinish = "brick";
   if (/格栅墙/.test(text)) changes.wallFinish = "fluted";
   if (/护墙板/.test(text)) changes.wallFinish = "panel";
@@ -339,21 +483,23 @@ export function design(p, text, scope, palette, weight = 1) {
   }
   if (!Object.keys(changes).length && !notes.length)
     throw Error(
-      "本地模式未识别这条要求。可指定原木、奶油、现代、复古、工业、北欧风格，或切换视觉模型处理自由描述。",
+      "本地模式未识别这条要求。可直接选择风格，或切换视觉模型处理自由描述。",
     );
   return [
     ...notes,
-    ...Object.keys(changes).map(
-      (k) =>
-        ({
-          wallFinish: "墙面做法",
-          wall: "墙色",
-          floor: "地色",
-          accent: "软装色",
-          surface: "地材",
-          light: "光色",
-          form: "家具线型",
-        })[k],
-    ),
+    ...Object.keys(changes)
+      .filter((k) => k !== "preset")
+      .map(
+        (k) =>
+          ({
+            wallFinish: "墙面做法",
+            wall: "墙色",
+            floor: "地色",
+            accent: "软装色",
+            surface: "地材",
+            light: "光色",
+            form: "家具线型",
+          })[k],
+      ),
   ].join("、");
 }

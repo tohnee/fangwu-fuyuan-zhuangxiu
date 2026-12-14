@@ -218,6 +218,78 @@
         line-height: 1.55;
         color: var(--ink);
       }
+      #planLabel {
+        width: 100%;
+        justify-content: center;
+        font-size: 15px;
+        padding: 10px;
+      }
+      .dimension {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        align-items: end;
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .dimension label.field {
+        display: grid;
+        font-size: 13px;
+      }
+      .dimension input[type="number"] {
+        width: 100%;
+        min-width: 0;
+      }
+      #styles {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+        margin: 10px 0;
+      }
+      #styles button {
+        padding: 5px;
+        font-size: 13px;
+        border-color: var(--line);
+        line-height: 1.6;
+      }
+      #styles button[aria-pressed="true"] {
+        background: #eef5ed;
+        box-shadow: 0 0 0 1px var(--accent);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      #styles i {
+        display: block;
+        height: 15px;
+        border-radius: 3px;
+        margin-bottom: 3px;
+        box-shadow: inset 0 0 0 1px #0001;
+      }
+      #styles #moreStyles {
+        color: var(--accent);
+      }
+      #designLegend {
+        font-size: 13px;
+      }
+      #scope {
+        max-width: 185px;
+      }
+      .hint {
+        font-size: 13px;
+      }
+      #assumptions {
+        background: #f9f6ed;
+        border-radius: 7px;
+        padding: 8px 10px;
+        color: #77572c;
+        font-size: 13px;
+      }
+      @media (min-width: 1000px) {
+        .workspace {
+          position: sticky;
+          top: 0;
+          align-self: start;
+        }
+      }
       #apply {
         width: 100%;
       }
@@ -327,7 +399,25 @@
           padding: 14px;
         }
       }
+      #planMobile {
+        display: none;
+      }
       @media (max-width: 700px) {
+        #planMobile {
+          display: block;
+        }
+        header .toolbar {
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 6px;
+        }
+        header .toolbar > * {
+          font-size: 13px;
+          padding: 6px 2px;
+          justify-content: center;
+        }
+
         main {
           display: block;
         }
@@ -362,13 +452,16 @@
   <body>
     <header>
       <div><strong>间作</strong><small>空间设计工作室</small></div>
+      <button class="primary" id="planMobile">导入平面图 · 生成 3D</button>
       <div class="toolbar">
         <button id="undo" disabled>撤销</button
         ><button id="redo" disabled>重做</button
         ><label class="button"
           >打开方案<input id="open" type="file" accept=".json" /></label
-        ><button id="save">保存方案</button
-        ><button id="shot">导出效果图</button>
+        ><button id="save">保存方案</button><button id="shot">导出效果图</button
+        ><button id="glb" title="导出全层高模型，保留白模或装修模式">
+          导出 GLB
+        </button>
       </div>
     </header>
     <main>
@@ -389,22 +482,29 @@
           ></canvas>
           <footer>
             <span id="stats"></span
-            ><span id="gesture">拖动旋转 · 滚轮缩放</span>
+            ><span id="gesture">点击选房 · 拖动旋转 · 滚轮缩放</span>
           </footer>
         </div>
         <div id="threeTools" class="tools toolbar">
-          <button id="iso">轴测</button><button id="top">俯视</button
-          ><label><input type="checkbox" id="cut" checked /> 剖开墙体</label>
+          <button id="iso">轴测</button
+          ><button id="focus" hidden>聚焦房间</button
+          ><button id="resetScope" hidden>选回全屋</button
+          ><button id="top">俯视</button
+          ><label><input type="checkbox" id="cut" checked /> 剖开墙体</label
+          ><label><input id="shell" type="checkbox" /> 建筑白模</label
+          ><label><input id="ceiling" type="checkbox" /> 剖面显示顶灯</label>
         </div>
         <div id="editTools" class="tools" hidden>
           <div class="toolbar">
             <label
               >工具
               <select id="tool">
+                <option value="select">选房间</option>
                 <option value="wall">补墙</option>
                 <option value="scale">标定比例</option>
                 <option value="window">画窗段</option>
                 <option value="door">画门洞</option>
+                <option value="opening">门窗互换</option>
                 <option value="room">划定房间</option>
                 <option value="erase">移除线段</option>
                 <option value="eraseRoom">移除房间</option>
@@ -423,8 +523,9 @@
           <p id="editHint"></p>
         </div>
         <div id="status" class="notice" role="status" aria-live="polite">
-          可先在示例公寓试做设计，也可以导入自己的户型。
+          先选全屋风格再导入单层平面图，或在示例公寓里直接试换风格。
         </div>
+        <p id="assumptions" hidden></p>
         <section id="layout" hidden aria-label="家具布局检查">
           <div class="bar">
             <span id="layoutStatus" role="status"></span>
@@ -440,11 +541,14 @@
         <section>
           <h2>户型与尺寸</h2>
           <div class="row">
-            <label class="button"
-              >导入户型图<input id="plan" type="file" accept="image/*" /></label
+            <label class="button primary" id="planLabel"
+              >导入平面图 · 生成 3D 方案<input
+                id="plan"
+                type="file"
+                accept="image/*" /></label
             ><button id="visionPlan" hidden>发送底图重新识别</button>
           </div>
-          <div class="row">
+          <div class="dimension">
             <label class="field"
               >图幅宽 m<input
                 id="width"
@@ -475,11 +579,17 @@
             ></label>
           </div>
           <p id="roomSize" hidden></p>
+          <div id="styles" role="group" aria-label="一键应用装修风格"></div>
+          <div id="designLegend" class="row"></div>
+          <div id="usageTools" class="row" hidden>
+            <select id="usage" aria-label="房间功能"></select>
+            <button id="furnish">按用途重新布置</button>
+          </div>
           <textarea
             id="prompt"
             maxlength="1500"
             aria-label="设计要求"
-            placeholder="例如：客厅用中古风，胡桃木地板，添一盏落地灯"
+            placeholder="试试「客厅改成法国庄园，添一盏落地灯」"
           ></textarea>
           <div class="row">
             <label class="button"
@@ -518,14 +628,9 @@
             对照首版效果图再校正一次（两次模型调用）</label
           >
           <button class="primary" id="apply">应用设计</button>
-          <div id="designLegend" class="row"></div>
           <details id="manual">
             <summary>手动调整房间和家具</summary>
-            <p>选择一个房间后，可设置用途、配置家具或调整位置。</p>
-            <div class="row">
-              <select id="usage" aria-label="房间功能"></select
-              ><button id="furnish">按用途布置</button>
-            </div>
+            <p>选择一个房间后，可配置家具或调整位置。</p>
             <div class="row">
               <select id="kind" aria-label="家具种类"></select
               ><button id="add">添加家具</button>

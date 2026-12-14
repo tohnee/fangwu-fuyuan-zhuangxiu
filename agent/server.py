@@ -14,7 +14,7 @@ MODES = {
 Return JSON with walls (straight segments {x1,y1,x2,y2,kind}, kind wall/window/door; split at openings,
 avoid duplicate or overlapping segments), rooms (non-overlapping interior rectangular zones {name,x,y,w,h};
 for irregular shapes use interior rectangles avoiding exterior), summary (brief Chinese including uncertain areas).
-Use only visible features. Room names in Chinese. Do not infer scale. Maximum 800 segments and 60 rooms.""",
+Use only visible features. Room names in Chinese. Prefer visible labels such as 客厅/主卧/次卧/厨房/餐厅/卫生间/书房/走廊. Label uncertain rooms 房间 1, 房间 2, etc. Do not infer scale. Maximum 800 segments and 60 rooms.""",
     'design': """You are an interior designer. Modify the supplied current design according to the Chinese
 instruction and optional selected reference frames. referenceStrength is 0 to 100, where
 100 means match the appearance closely and 25 means subtle influence. Explicit user instructions have priority.
@@ -22,7 +22,11 @@ If given layoutIssues, address those geometry conflicts within scope without cha
 furniture shape, colors and layout evidence. Do not claim exact matching or metric accuracy. Preserve
 existing items and prior decisions unless the new instruction changes them. Never change architecture.
 Return JSON {style:{},rooms:[],summary:"..."}: style is a PATCH to the selected scope.
-Allowed style keys: wall,floor,accent (6-digit hex); surface oak|walnut|stone|tile|concrete;
+A room with parts occupies only their union in absolute image coordinates, not its entire bounding box.
+Allowed style keys: wall,floor,accent (6-digit hex); surface oak|walnut|stone|tile|concrete|terracotta|parquet|slate;
+preset 托斯卡纳|美式|法国庄园|徽派|中国风|原木|奶油|现代|复古|工业|北欧 for architectural detailing
+(Tuscan terracotta and arches, American walnut and panelling, French manor parquet, Huizhou slate
+and dark beams, Chinese red lacquer and lattice). Omit preset unless changing style;
 light warm|neutral|cool; form soft|linear; wallFinish paint|panel|brick|fluted. The rooms array carries individual changes
 {index,style:{...partial overrides},items:[{kind,u,v,angle}]} where items is optional, replaces that room's
 inventory only when provided. u,v are 0..1 inside the room; angle in degrees -360..360.

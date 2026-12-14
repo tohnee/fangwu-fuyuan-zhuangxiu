@@ -78,3 +78,43 @@ export function drawSegment(walls, kind, start, end, box) {
   if (right < 1) parts.push(part(wall, right, 1, "wall"));
   walls.splice(walls.indexOf(wall), 1, ...parts);
 }
+
+// Clip a single wall face against the selected finish zones. Positions
+// use metres along the wall relative to its midpoint. Distant rooms and
+// adjacent rectangles with the same finish do not split the mesh.
+export function faceSpans(zones, x, z, ux, uz, length, offset, base) {
+  const x0 = x - offset * uz,
+    z0 = z + offset * ux,
+    limit = length / 2;
+  const marks = new Set([-limit, limit]),
+    clips = [];
+  function clip(start, dir, lo, hi) {
+    if (Math.abs(dir) < 1e-9)
+      return start >= lo && start <= hi ? [-limit, limit] : null;
+    const a = (lo - start) / dir,
+      b = (hi - start) / dir;
+    return [Math.min(a, b), Math.max(a, b)];
+  }
+  for (const r of zones) {
+    const a = clip(x0, ux, r.left, r.right),
+      b = clip(z0, uz, r.top, r.bottom);
+    if (!a || !b) continue;
+    const lo = Math.max(-limit, a[0], b[0]),
+      hi = Math.min(limit, a[1], b[1]);
+    if (hi - lo < 0.001) continue;
+    marks.add(lo);
+    marks.add(hi);
+    clips.push({ lo, hi, style: r.style });
+  }
+  const breaks = [...marks].sort((a, b) => a - b);
+  const result = [];
+  for (let i = 1; i < breaks.length; i++) {
+    const lo = breaks[i - 1],
+      hi = breaks[i],
+      mid = (lo + hi) / 2;
+    const style = clips.find((c) => mid >= c.lo && mid <= c.hi)?.style ?? base;
+    if (result.at(-1)?.style === style) result.at(-1).hi = hi;
+    else result.push({ lo, hi, style });
+  }
+  return result;
+}

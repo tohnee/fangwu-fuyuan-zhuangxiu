@@ -1,9 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { calibratedWidth, drawSegment } from "./plan.js";
-import { inspectLayout, repairLayout } from "./layout.js";
-import { defaultStyle, design, item, room, validate } from "./model.js";
+import { reconstruct } from "./reconstruct.js";
+import { calibratedWidth, drawSegment, faceSpans } from "./plan.js";
+import {
+  inspectLayout,
+  repairLayout,
+  stageRooms,
+  suggestUses,
+} from "./layout.js";
+import {
+  areaOf,
+  contains,
+  defaultStyle,
+  design,
+  item,
+  presets,
+  room,
+  validate,
+} from "./model.js";
 
 const page = { w: 600, h: 400 };
 const wall = { kind: "wall", x1: 0, y1: 0, x2: 1, y2: 0 };
@@ -138,4 +153,197 @@ test("a pair can move together when neither centred piece can move alone", () =>
   const size = () => ({ width: 2, depth: 3 });
   assert.equal(repairLayout(p, "all", size), 2);
   assert.equal(inspectLayout(p, size).total, 0);
+});
+
+const run = (vertical, pos, start, end, thickness = 5) => ({
+  vertical,
+  pos,
+  start,
+  end,
+  thickness,
+});
+const H = (...args) => run(false, ...args);
+const V = (...args) => run(true, ...args);
+const outline = [
+  H(0.08, 0.05, 0.95),
+  H(0.92, 0.05, 0.95),
+  V(0.05, 0.08, 0.92),
+  V(0.95, 0.08, 0.92),
+];
+
+test("door gaps become openings, with a corridor preserved on a landscape plan", () => {
+  const dividers = [0.43, 0.51].flatMap((x) => [
+    V(x, 0.08, 0.39),
+    V(x, 0.55, 0.92),
+  ]);
+  const result = reconstruct([...outline, ...dividers], 600, 400);
+  assert.equal(result.rooms.length, 3);
+  assert.equal(
+    result.walls.filter((w) => w.kind === "door" && w.inferred).length,
+    2,
+  );
+  const p = { ...plan(), ...result, aspect: 1.5 };
+  suggestUses(p);
+  validate(p);
+  assert.equal(p.rooms[1].name, "走廊");
+  assert.deepEqual(
+    p.rooms.map((r) => r.name).sort(),
+    ["客厅", "卧室", "走廊"].sort(),
+  );
+});
+
+test("separated buildings and a blank drawing get no invented connection", () => {
+  assert.deepEqual(reconstruct([], 600, 400), { walls: [], rooms: [] });
+  const result = reconstruct(
+    [
+      ...[0.08, 0.92].flatMap((y) => [H(y, 0.05, 0.45), H(y, 0.55, 0.95)]),
+      ...[0.05, 0.45, 0.55, 0.95].map((x) => V(x, 0.08, 0.92)),
+    ],
+    600,
+    400,
+  );
+  assert.equal(result.rooms.length, 2);
+  assert.equal(result.walls.length, 8);
+  assert(result.walls.every((w) => w.kind === "wall"));
+});
+
+test("a wider exterior gap is labelled as a provisional window", () => {
+  const result = reconstruct(
+    [...outline.slice(1), H(0.08, 0.05, 0.4), H(0.08, 0.59, 0.95)],
+    800,
+    600,
+  );
+  assert.equal(result.rooms.length, 1);
+  assert.deepEqual(
+    result.walls.find((w) => w.inferred),
+    { x1: 0.4, y1: 0.08, x2: 0.59, y2: 0.08, kind: "window", inferred: true },
+  );
+});
+
+test("the empty notch of an L-shaped room is absent from the area and placement bounds", () => {
+  const result = reconstruct(
+    [
+      H(0.1, 0.1, 0.4),
+      V(0.4, 0.1, 0.6),
+      H(0.6, 0.4, 0.9),
+      V(0.9, 0.6, 0.9),
+      H(0.9, 0.1, 0.9),
+      V(0.1, 0.1, 0.9),
+    ],
+    500,
+    500,
+  );
+  assert.equal(result.rooms.length, 1);
+  const r = result.rooms[0],
+    p = { ...plan(), ...result };
+  assert.equal(r.parts.length, 2);
+  assert(Math.abs(areaOf(r) - 0.39) < 1e-7);
+  assert(!contains(r, 0.75, 0.35));
+  assert(contains(r, 0.25, 0.35));
+  r.items = [item("desk", 0.8, 0.3)];
+  validate(p);
+  assert.deepEqual(codes(p), ["outside"]);
+  assert.equal(repairLayout(p, "all", measure), 1);
+  assert.deepEqual(codes(p), []);
+  r.parts.push({ ...r.parts[0] });
+  assert.throws(() => validate(p));
+});
+
+test("a rotated piece spanning an L notch is flagged even if its centre is inside", () => {
+  const p = plan(item("desk", 0.48, 0.45, 45));
+  p.rooms[0].parts = [
+    { x: 0, y: 0, w: 0.5, h: 0.5 },
+    { x: 0, y: 0.5, w: 1, h: 0.5 },
+  ];
+  assert.deepEqual(codes(p), ["outside"]);
+});
+
+test("short fine furniture strokes do not form phantom rooms inside thick walls", () => {
+  const cabinet = [
+    H(0.3, 0.2, 0.4, 1),
+    H(0.55, 0.2, 0.4, 1),
+    V(0.2, 0.3, 0.55, 1),
+    V(0.4, 0.3, 0.55, 1),
+  ];
+  const result = reconstruct([...outline, ...cabinet], 500, 500);
+  assert.equal(result.rooms.length, 1);
+  assert.equal(result.walls.length, 4);
+});
+
+test("new staging keeps explicit names and existing rooms, skips oversized proposals", () => {
+  const p = plan(item("desk"));
+  p.rooms[0].w = 0.5;
+  const untouched = structuredClone(p.rooms[0]);
+  p.rooms.push(
+    room("主卧", 0.5, 0, 0.5, 0.7),
+    room("房间 2", 0.5, 0.7, 0.06, 0.06),
+  );
+  suggestUses(p);
+  assert.equal(p.rooms[1].name, "主卧");
+  assert.equal(p.rooms[1].inferred, undefined);
+  assert(p.rooms[2].inferred);
+  assert(stageRooms(p, [1, 2], measure) > 0);
+  assert.equal(p.rooms[1].items[0].kind, "bed");
+  assert.equal(p.rooms[2].items.length, 0);
+  assert.deepEqual(p.rooms[0], untouched);
+  validate(p);
+  assert.deepEqual(codes(p), []);
+});
+
+test("staging can rotate a long cabinet and avoid an entrance without changing walls", () => {
+  const p = plan();
+  p.rooms = [room("玄关", 0.4, 0, 0.12, 0.5)];
+  p.walls = [{ ...wall, kind: "door", y1: 0.12, y2: 0.12 }];
+  const original = structuredClone(p.walls);
+  assert.equal(stageRooms(p, [0], measure), 0);
+  assert.equal(p.rooms[0].items[0].angle, 90);
+  assert.deepEqual(codes(p), []);
+  assert.deepEqual(original, p.walls);
+});
+
+test("all presets round-trip and named style aliases beat general colour and material matches", () => {
+  const p = plan(item("sofa"));
+  delete p.style.preset;
+  validate(p);
+  assert.equal(presets.length, 11);
+  const before = structuredClone(p);
+  for (const { name, values } of presets) {
+    design(p, name, "0", null);
+    assert.deepEqual(p.rooms[0].style, values);
+    assert.deepEqual(validate(JSON.parse(JSON.stringify(p))), p);
+    assert.deepEqual(p.style, before.style);
+    assert.deepEqual(p.rooms[0].items, before.rooms[0].items);
+  }
+  design(p, "法式庄园，白墙", "all", null);
+  assert.equal(p.style.preset, "法国庄园");
+  assert.equal(p.style.surface, "parquet");
+  assert.equal(p.style.wall, "#f3efe6");
+  assert.deepEqual(p.rooms[0].style, {});
+  design(p, "新中式，胡桃木地板", "all", null);
+  assert.equal(p.style.preset, "中国风");
+  design(p, "把墙刷成灰色", "all", null);
+  assert.equal(p.style.preset, "中国风");
+  p.style.preset = "missing";
+  assert.throws(() => validate(p));
+});
+
+test("local finishes only split their own side of a shared wall", () => {
+  const base = { wall: "white" },
+    local = { wall: "red" };
+  const zones = [
+    { left: 1, right: 3, top: 2, bottom: 4, style: local },
+    { left: 3, right: 5, top: 2, bottom: 4, style: local },
+    { left: 5, right: 6, top: 7, bottom: 9, style: local },
+  ];
+  assert.deepEqual(faceSpans(zones, 3, 2, 1, 0, 6, -0.08, base), [
+    { lo: -3, hi: 3, style: base },
+  ]);
+  assert.deepEqual(faceSpans(zones, 3, 2, 1, 0, 6, 0.08, base), [
+    { lo: -3, hi: -2, style: base },
+    { lo: -2, hi: 2, style: local },
+    { lo: 2, hi: 3, style: base },
+  ]);
+  assert.deepEqual(faceSpans(zones, 5, 3, 0, 1, 2, 0.08, base), [
+    { lo: -1, hi: 1, style: local },
+  ]);
 });

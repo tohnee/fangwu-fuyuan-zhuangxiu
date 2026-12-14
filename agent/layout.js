@@ -1,4 +1,12 @@
-import { fittings, labels } from "./model.js";
+import {
+  fittings,
+  labels,
+  areaOf,
+  furnish,
+  item,
+  usageOf,
+  zonesOf,
+} from "./model.js";
 
 export const WALL_DEPTH = 0.13;
 const ENTRANCE_DEPTH = 0.6; // Preview buffer on each side, in metres.
@@ -80,6 +88,12 @@ function placements(p, measure) {
       top: r.y * depth,
       w: r.w * p.width,
       d: r.h * depth,
+      parts: r.parts?.map((z) => ({
+        left: z.x * p.width,
+        top: z.y * depth,
+        right: (z.x + z.w) * p.width,
+        bottom: (z.y + z.h) * depth,
+      })),
     };
     const style = { ...p.style, ...r.style };
     return r.items.map((f, index) => {
@@ -102,6 +116,26 @@ function placements(p, measure) {
 
 function outside(b) {
   const r = b.region;
+  if (r.parts) {
+    // Conservative for rotated pieces. Compare the complete footprint
+    // with the union of disjoint zones rather than just its four corners.
+    const covered = r.parts.reduce(
+      (area, z) =>
+        area +
+        Math.max(
+          0,
+          Math.min(z.right, b.x + b.extentX) -
+            Math.max(z.left, b.x - b.extentX),
+        ) *
+          Math.max(
+            0,
+            Math.min(z.bottom, b.z + b.extentZ) -
+              Math.max(z.top, b.z - b.extentZ),
+          ),
+      0,
+    );
+    return covered < 4 * b.extentX * b.extentZ - 1e-7;
+  }
   return (
     b.x - b.extentX < r.left - EPS ||
     b.z - b.extentZ < r.top - EPS ||
@@ -162,7 +196,7 @@ function candidates(b, obstacles) {
     for (let j = 0; j <= 16; j++) {
       const z = top + b.extentZ + ((d - 2 * b.extentZ) * j) / 16;
       const c = { ...b, x, z, distance: (x - b.x) ** 2 + (z - b.z) ** 2 };
-      if (!obstacles.some((o) => overlaps(c, o))) result.push(c);
+      if (!outside(c) && !obstacles.some((o) => overlaps(c, o))) result.push(c);
     }
   }
   return result.sort((a, b) => a.distance - b.distance);
@@ -232,4 +266,110 @@ export function repairLayout(p, scope, measure) {
     if (partner) moved += separatePair(p, b, partner, blockers);
   }
   return moved;
+}
+
+// Only classify unnamed zones on a new import. Retain explicit names
+// (including labels such as 主卧) returned by the optional vision engine.
+export function suggestUses(p) {
+  const sorted = [...p.rooms].sort((a, b) => areaOf(b) - areaOf(a));
+  const anonymous = (r) =>
+    /^(?:房间|未命名|未知|其他|room|空间|区域)\s*\d*$/i.test(r.name);
+  const known = new Set(
+    sorted.filter((r) => !anonymous(r)).map((r) => usageOf(r.name)),
+  );
+  const assign = (r, name) => {
+    r.name = name;
+    r.inferred = true;
+    known.add(name);
+  };
+  const rest = [];
+  for (const r of sorted) {
+    if (!anonymous(r)) continue;
+    const ratio = (r.w * p.aspect) / r.h;
+    if (Math.max(ratio, 1 / ratio) > 3.2) assign(r, "走廊");
+    else rest.push(r);
+  }
+  if (rest.length && !known.has("客厅")) assign(rest.shift(), "客厅");
+  if (rest.length >= 2 && !known.has("卫生间")) assign(rest.pop(), "卫生间");
+  if (rest.length >= 2 && !known.has("厨房")) assign(rest.pop(), "厨房");
+  for (const r of rest) {
+    const usage = ["卧室", "餐厅", "书房"].find((n) => !known.has(n));
+    assign(r, usage || "卧室");
+  }
+}
+
+function propose(r, p) {
+  furnish(r);
+  const type = usageOf(r.name);
+  if (type === "餐厅") r.items.push(item("pendant", 0.5, 0.48));
+  if (type === "客厅" || type === "厨房" || type === "书房")
+    r.items.push(item("track", 0.5, 0.35));
+  // Use the largest rectangle as a starting point in an irregular room.
+  const zone = zonesOf(r).reduce((a, b) => (a.w * a.h >= b.w * b.h ? a : b));
+  const tall = zone.h > zone.w * p.aspect * 1.2;
+  for (const f of r.items) {
+    if (tall) {
+      [f.u, f.v] = [f.v, 1 - f.u];
+      f.angle += 90;
+    }
+    f.u = (zone.x + f.u * zone.w - r.x) / r.w;
+    f.v = (zone.y + f.v * zone.h - r.y) / r.h;
+  }
+}
+
+// Only place newly proposed items. Existing furniture in other rooms
+// acts as a fixed obstacle and is never removed or moved by this routine.
+export function stageRooms(p, indices, measure) {
+  const targets = new Set(indices);
+  for (const i of targets) propose(p.rooms[i], p);
+  const { items, barriers } = placements(p, measure);
+  const placed = items.filter((b) => !targets.has(b.room) && b.floorStanding);
+  const omitted = new Set();
+  for (const b of items) {
+    if (!targets.has(b.room)) continue;
+    const r = p.rooms[b.room],
+      f = r.items[b.index];
+    const size = measure(f.kind, { ...p.style, ...r.style });
+    const { left, top, w, d } = b.region;
+    const nearby = (o) =>
+      o.x + o.extentX >= left &&
+      o.x - o.extentX <= left + w &&
+      o.z + o.extentZ >= top &&
+      o.z - o.extentZ <= top + d;
+    const obstacles = b.floorStanding
+      ? [...barriers.filter(nearby), ...placed.filter(nearby)]
+      : barriers.filter((o) => o.kind !== "door" && nearby(o));
+    let target;
+    if (size.height === undefined || size.height <= p.height) {
+      for (const delta of [0, 90]) {
+        const c =
+          delta === 0
+            ? b
+            : {
+                ...b,
+                ...rectangle(
+                  b.x,
+                  b.z,
+                  size.width,
+                  size.depth,
+                  ((f.angle + delta) * Math.PI) / 180,
+                ),
+              };
+        target =
+          !outside(c) && !obstacles.some((o) => overlaps(o, c))
+            ? c
+            : candidates(c, obstacles)[0];
+        if (target) {
+          f.angle += delta;
+          move(p, b, target);
+          if (b.floorStanding) placed.push(target);
+          break;
+        }
+      }
+    }
+    if (!target) omitted.add(f);
+  }
+  for (const i of targets)
+    p.rooms[i].items = p.rooms[i].items.filter((f) => !omitted.has(f));
+  return omitted.size;
 }

@@ -1,4 +1,5 @@
-import { room } from "./model.js";
+import { areaOf } from "./model.js";
+import { reconstruct } from "./reconstruct.js";
 
 function canvasFor(source, limit) {
   const w = source.videoWidth || source.naturalWidth || source.width,
@@ -102,11 +103,11 @@ export function referencePalette(frames) {
     accent: hex(picks.at(-1)),
   };
 }
-function scan(mask, w, h, vertical) {
+function scan(mask, w, h, vertical, fraction) {
   const runs = [],
     across = vertical ? w : h,
     along = vertical ? h : w,
-    minimum = Math.max(8, Math.round(along * 0.06));
+    minimum = Math.max(8, Math.round(along * fraction));
   let active = [];
   for (let row = 0; row < across; row++) {
     const next = [];
@@ -143,112 +144,18 @@ function scan(mask, w, h, vertical) {
       const pos = (r.first + r.last + 1) / 2 / across,
         a = r.start / along,
         b = r.end / along;
-      return vertical
-        ? { x1: pos, y1: a, x2: pos, y2: b, kind: "wall" }
-        : { x1: a, y1: pos, x2: b, y2: pos, kind: "wall" };
+      return {
+        pos,
+        start: a,
+        end: b,
+        vertical,
+        thickness: r.last - r.first + 1,
+      };
     });
 }
-// Close short gaps only between aligned wall ends. Filling all gaps
-// between ink pixels would erase narrow corridors and small rooms.
-function sealGaps(walls, grid, n) {
-  for (const vertical of [true, false]) {
-    const lines = new Map();
-    for (const wall of walls) {
-      if ((wall.x1 === wall.x2) !== vertical) continue;
-      const offset = Math.round((vertical ? wall.x1 : wall.y1) * (n - 1));
-      const from = vertical ? wall.y1 : wall.x1;
-      const to = vertical ? wall.y2 : wall.x2;
-      if (!lines.has(offset)) lines.set(offset, []);
-      lines.get(offset).push([from, to]);
-    }
-    for (const [offset, spans] of lines) {
-      spans.sort((a, b) => a[0] - b[0]);
-      let last = -Infinity;
-      for (const [from, to] of spans) {
-        if (from - last <= 0.1) {
-          for (
-            let i = Math.round(last * (n - 1));
-            i <= Math.round(from * (n - 1));
-            i++
-          ) {
-            // Match the wall raster's three-cell thickness at the jambs.
-            for (
-              let j = Math.max(0, offset - 1);
-              j <= Math.min(n - 1, offset + 1);
-              j++
-            ) {
-              grid[vertical ? i * n + j : j * n + i] = 1;
-            }
-          }
-        }
-        last = Math.max(last, to);
-      }
-    }
-  }
-}
 
-function zones(walls) {
-  const n = 128,
-    grid = new Uint8Array(n * n);
-  for (const w of walls) {
-    const x0 = Math.max(0, Math.round(w.x1 * (n - 1)) - 1),
-      x1 = Math.min(n - 1, Math.round(w.x2 * (n - 1)) + 1);
-    const y0 = Math.max(0, Math.round(w.y1 * (n - 1)) - 1),
-      y1 = Math.min(n - 1, Math.round(w.y2 * (n - 1)) + 1);
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++) grid[y * n + x] = 1;
-  }
-  sealGaps(walls, grid, n);
-  const rooms = [];
-  for (let i = 0; i < grid.length; i++) {
-    if (grid[i]) continue;
-    let left = n,
-      top = n,
-      right = 0,
-      bottom = 0;
-    const q = [i];
-    grid[i] = 1;
-    for (let j = 0; j < q.length; j++) {
-      const x = q[j] % n,
-        y = Math.floor(q[j] / n);
-      left = Math.min(left, x);
-      top = Math.min(top, y);
-      right = Math.max(right, x);
-      bottom = Math.max(bottom, y);
-      for (const [a, b] of [
-        [x - 1, y],
-        [x + 1, y],
-        [x, y - 1],
-        [x, y + 1],
-      ]) {
-        if (a < 0 || b < 0 || a >= n || b >= n || grid[b * n + a]) continue;
-        grid[b * n + a] = 1;
-        q.push(b * n + a);
-      }
-    }
-    if (
-      left === 0 ||
-      top === 0 ||
-      right === n - 1 ||
-      bottom === n - 1 ||
-      q.length < 0.007 * n * n ||
-      q.length < 0.87 * (right - left + 1) * (bottom - top + 1)
-    )
-      continue;
-    rooms.push(
-      room(
-        "房间 " + (rooms.length + 1),
-        left / n,
-        top / n,
-        (right - left + 1) / n,
-        (bottom - top + 1) / n,
-      ),
-    );
-  }
-  return rooms;
-}
-export function extract(canvas) {
-  const c = canvasFor(canvas, 480),
+function pass(canvas, cleaned) {
+  const c = canvasFor(canvas, cleaned ? 640 : 480),
     w = c.width,
     h = c.height,
     pix = c.getContext("2d").getImageData(0, 0, w, h).data;
@@ -260,14 +167,63 @@ export function extract(canvas) {
     );
     histogram[mask[i]]++;
   }
-  // Use the 90th percentile to estimate paper brightness on grey scans.
+  // Use the median to decide whether walls are light-on-dark, then
+  // estimate the background at the bright end of the normalised spectrum.
+  let dark = 0;
+  for (let i = 0; i < 112; i++) dark += histogram[i];
+  const invert = dark > mask.length * 0.55;
+  if (invert) histogram.reverse();
   let paper = 255;
   let count = histogram[paper];
   while (paper > 0 && count < mask.length * 0.1) count += histogram[--paper];
-  const threshold = Math.min(190, paper - 45);
-  for (let i = 0; i < mask.length; i++) mask[i] = mask[i] < threshold;
-  const walls = [...scan(mask, w, h, false), ...scan(mask, w, h, true)];
-  if (walls.length > 800)
-    throw Error("图面线条过密，请裁剪到单层或使用视觉模型识别");
-  return { walls, rooms: zones(walls).slice(0, 60) };
+  const threshold = Math.min(cleaned ? 200 : 190, paper - 45);
+  for (let i = 0; i < mask.length; i++) {
+    mask[i] = (invert ? 255 - mask[i] : mask[i]) < threshold;
+    if (cleaned && mask[i]) {
+      const a = pix[4 * i],
+        b = pix[4 * i + 1],
+        c = pix[4 * i + 2];
+      if (Math.max(a, b, c) - Math.min(a, b, c) > 70) mask[i] = 0;
+    }
+  }
+  if (cleaned) {
+    // A 2x2 binary opening removes isolated ticks, dimensions and thin
+    // furniture lines before looking for much shorter pieces of wall.
+    const ink = mask.slice();
+    mask.fill(0);
+    for (let y = 0; y < h - 1; y++)
+      for (let x = 0; x < w - 1; x++) {
+        const i = y * w + x;
+        if (ink[i] && ink[i + 1] && ink[i + w] && ink[i + w + 1])
+          mask[i] = mask[i + 1] = mask[i + w] = mask[i + w + 1] = 1;
+      }
+  }
+  const minimum = cleaned ? 0.02 : 0.042;
+  return reconstruct(
+    [...scan(mask, w, h, false, minimum), ...scan(mask, w, h, true, minimum)],
+    w,
+    h,
+    cleaned,
+  );
+}
+
+export function extract(canvas) {
+  const primary = pass(canvas, false);
+  const footprint = (plan) => plan.rooms.reduce((sum, r) => sum + areaOf(r), 0);
+  const area = footprint(primary);
+  if (area >= 0.1) return primary;
+  // A retry is useful on fragmented scans, but never invent a fallback
+  // floor or discard a valid first pass on a very dense second pass.
+  let refined;
+  try {
+    refined = pass(canvas, true);
+  } catch (error) {
+    if (error instanceof RangeError) return primary;
+    throw error;
+  }
+  if (footprint(refined) > area * 1.4) {
+    refined.summary = "已增强浅色和短墙线，请重点核对外轮廓";
+    return refined;
+  }
+  return primary;
 }
