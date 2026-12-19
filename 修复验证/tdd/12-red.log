@@ -1,0 +1,69 @@
+test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) ...
+  test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=262, y=513) ... FAIL
+  test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=305, y=511) ... FAIL
+  test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=262, y=440) ... FAIL
+  test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=259, y=380) ... FAIL
+  test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=262, y=447) ... FAIL
+  test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=305, y=505) ... FAIL
+  test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=305, y=276) ... FAIL
+
+======================================================================
+FAIL: test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=262, y=513)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 268, in test_balcony_and_basement_follow_distinct_facade_depths
+    self.assertTrue(slab.covers(Point(*f.pt(x,y))))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=305, y=511)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 268, in test_balcony_and_basement_follow_distinct_facade_depths
+    self.assertTrue(slab.covers(Point(*f.pt(x,y))))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=262, y=440)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 269, in test_balcony_and_basement_follow_distinct_facade_depths
+    self.assertTrue(walls.covers(Point(*f.pt(x,y))))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=259, y=380)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 269, in test_balcony_and_basement_follow_distinct_facade_depths
+    self.assertTrue(walls.covers(Point(*f.pt(x,y))))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=262, y=447)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 272, in test_balcony_and_basement_follow_distinct_facade_depths
+    self.assertFalse(walls.covers(Point(*f.pt(x,y))))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=305, y=505)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 272, in test_balcony_and_basement_follow_distinct_facade_depths
+    self.assertFalse(walls.covers(Point(*f.pt(x,y))))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) (x=305, y=276)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 272, in test_balcony_and_basement_follow_distinct_facade_depths
+    self.assertFalse(walls.covers(Point(*f.pt(x,y))))
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 1 test in 1.632s
+
+FAILED (failures=7)

@@ -1,0 +1,40 @@
+test_automatic_room_area_uses_pixel_area (test_model.Generated.test_automatic_room_area_uses_pixel_area) ... FAIL
+test_room_faces_respect_slabs_and_voids (test_model.Generated.test_room_faces_respect_slabs_and_voids) ... FAIL
+test_vertical_gap_and_room_pixels_use_separate_scales (test_model.Generated.test_vertical_gap_and_room_pixels_use_separate_scales) ... FAIL
+
+======================================================================
+FAIL: test_automatic_room_area_uses_pixel_area (test_model.Generated.test_automatic_room_area_uses_pixel_area)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 158, in test_automatic_room_area_uses_pixel_area
+    rooms,lab=model.E.extract_rooms(lum,np.zeros_like(lum),[],(0,0,9,9),
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: extract_rooms() got an unexpected keyword argument 'sy'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "tests/test_model.py", line 161, in test_automatic_room_area_uses_pixel_area
+    self.fail('cannot express 2 x 4 pixels per square metre')
+AssertionError: cannot express 2 x 4 pixels per square metre
+
+======================================================================
+FAIL: test_room_faces_respect_slabs_and_voids (test_model.Generated.test_room_faces_respect_slabs_and_voids)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 120, in test_room_faces_respect_slabs_and_voids
+    self.assertLess(face.difference(allowed).area,1e-7)
+AssertionError: 1.4072200000000017 not less than 1e-07
+
+======================================================================
+FAIL: test_vertical_gap_and_room_pixels_use_separate_scales (test_model.Generated.test_vertical_gap_and_room_pixels_use_separate_scales)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 149, in test_vertical_gap_and_room_pixels_use_separate_scales
+    self.assertAlmostEqual(o['width_m'],(o['a1']-o['a0'])/e['sx' if line['orient']=='h' else 'sy'],delta=.00051)
+AssertionError: 1.574 != 1.6070320579110653 within 0.00051 delta (0.03303205791106523 difference)
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.760s
+
+FAILED (failures=3)

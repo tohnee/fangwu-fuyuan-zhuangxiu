@@ -1,0 +1,11 @@
+version,level,kind,span,offset,solid_pct
+before,B2,door,"[3.887, 4.778]",7.638,69.04
+before,B1,window,"[0.104, 0.833]",1.9085,2.47
+before,F1,door,"[2.653, 3.463]",2.051,0.74
+before,F1,door,"[10.859, 12.19]",3.2145,58.33
+before,F2,door,"[1.441, 2.171]",11.922,69.95
+after,B2,door,"[3.887, 4.778]",0.0,0.0
+after,B1,window,"[0.104, 0.833]",0.0,0.0
+after,F1,door,"[2.653, 3.463]",0.0,0.0
+after,F1,door,"[10.859, 12.19]",0.0,0.0
+after,F2,door,"[1.441, 2.171]",0.0,0.0

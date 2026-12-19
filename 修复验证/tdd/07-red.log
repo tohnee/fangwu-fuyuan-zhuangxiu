@@ -1,0 +1,57 @@
+test_clipped_ground_is_not_pickable (test_viewer.Viewer.test_clipped_ground_is_not_pickable) ... FAIL
+test_hidden_labels_are_not_click_targets (test_viewer.Viewer.test_hidden_labels_are_not_click_targets) ... ok
+test_rebuild_embeds_current_jpegs (test_viewer.Viewer.test_rebuild_embeds_current_jpegs) ... FAIL
+test_reset_restores_info_and_controls (test_viewer.Viewer.test_reset_restores_info_and_controls) ... FAIL
+test_shot_works_outside_repository (test_viewer.Viewer.test_shot_works_outside_repository) ... FAIL
+test_terrace_and_stairs_disclose_assumptions (test_viewer.Viewer.test_terrace_and_stairs_disclose_assumptions) ... FAIL
+
+======================================================================
+FAIL: test_clipped_ground_is_not_pickable (test_viewer.Viewer.test_clipped_ground_is_not_pickable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_viewer.py", line 76, in test_clipped_ground_is_not_pickable
+    self.assertEqual(pg.locator('#info table').count(),0)
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_rebuild_embeds_current_jpegs (test_viewer.Viewer.test_rebuild_embeds_current_jpegs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_viewer.py", line 44, in test_rebuild_embeds_current_jpegs
+    self.assertIn(name,data)
+AssertionError: 'B2' not found in {}
+
+======================================================================
+FAIL: test_reset_restores_info_and_controls (test_viewer.Viewer.test_reset_restores_info_and_controls)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_viewer.py", line 55, in test_reset_restores_info_and_controls
+    self.assertNotIn('餐厅',pg.locator('#info').inner_text())
+AssertionError: '餐厅' unexpectedly found in '1层 · 餐厅\n图面标注\t26.5 m²\n模型计算\t26.91 m²\n偏差\t+1.5%\n层高\t2.80 m（假定）\n楼面标高\t+0.00 m\n下叠入户层：北侧玄关入户，南侧花园'
+
+======================================================================
+FAIL: test_shot_works_outside_repository (test_viewer.Viewer.test_shot_works_outside_repository)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_viewer.py", line 69, in test_shot_works_outside_repository
+    self.assertEqual(r.returncode,0,r.stderr[-500:])
+AssertionError: 1 != 0 : w/lib/python3.11/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_FILE_NOT_FOUND at file:///workspace/output/%E5%8F%A0%E5%A2%854%E5%B1%82%E7%AB%8B%E4%BD%93%E5%A4%8D%E5%8E%9F.html?view=iso
+Call log:
+  - navigating to "file:///workspace/output/%E5%8F%A0%E5%A2%854%E5%B1%82%E7%AB%8B%E4%BD%93%E5%A4%8D%E5%8E%9F.html?view=iso", waiting until "load"
+
+
+
+======================================================================
+FAIL: test_terrace_and_stairs_disclose_assumptions (test_viewer.Viewer.test_terrace_and_stairs_disclose_assumptions)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_viewer.py", line 62, in test_terrace_and_stairs_disclose_assumptions
+    self.assertIn('推定',pg.locator('#info').inner_text())
+AssertionError: '推定' not found in '2层 · 露台\n图面标注\t未标注\n模型计算\t6.27 m²\n偏差\t—\n层高\t2.80 m（假定）\n楼面标高\t+2.80 m\n下叠上层：3 卧室 + 阳台'
+
+----------------------------------------------------------------------
+Ran 6 tests in 10.980s
+
+FAILED (failures=5)

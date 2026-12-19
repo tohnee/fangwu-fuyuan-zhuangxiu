@@ -1,0 +1,6 @@
+# Keep the archived bundles byte-identical, including embedded shader sources.
+dist/*.html -text -diff linguist-generated
+修复验证/**/*.html -text -diff linguist-generated
+修复验证/*.json -text linguist-generated
+viewer/geom.json -text linguist-generated
+viewer/plans.json -text -diff linguist-generated

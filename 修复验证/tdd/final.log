@@ -1,0 +1,78 @@
+test_bad_mode_not_silently_merged (test_checks.Checks.test_bad_mode_not_silently_merged) ... ok
+test_compare_does_not_reuse_stale_model (test_checks.Checks.test_compare_does_not_reuse_stale_model) ... ok
+test_compare_is_read_only (test_checks.Checks.test_compare_is_read_only) ... ok
+test_good_model_reports_two_way_metric (test_checks.Checks.test_good_model_reports_two_way_metric) ... ok
+test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) ... ok
+test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) ... ok
+test_balcony_and_basement_follow_distinct_facade_depths (test_model.Balcony.test_balcony_and_basement_follow_distinct_facade_depths) ... ok
+test_matched_wall_cannot_obstruct_a_reviewed_opening (test_model.Balcony.test_matched_wall_cannot_obstruct_a_reviewed_opening) ... ok
+test_auto_excludes_degenerate_boxes (test_model.Generated.test_auto_excludes_degenerate_boxes) ... ok
+test_automatic_room_area_uses_pixel_area (test_model.Generated.test_automatic_room_area_uses_pixel_area) ... ok
+test_collision_between_stair_footprint_and_walls (test_model.Generated.test_collision_between_stair_footprint_and_walls) ... ok
+test_collision_between_window_or_door_and_second_wall (test_model.Generated.test_collision_between_window_or_door_and_second_wall) ... ok
+test_directed_steps_span_each_run (test_model.Generated.test_directed_steps_span_each_run) ... ok
+test_inference_and_ids_survive_export (test_model.Generated.test_inference_and_ids_survive_export) ... ok
+test_no_stair_double_count_in_corridor (test_model.Generated.test_no_stair_double_count_in_corridor) ... ok
+test_room_faces_respect_slabs_and_voids (test_model.Generated.test_room_faces_respect_slabs_and_voids) ... ok
+test_short_core_rejected (test_model.Generated.test_short_core_rejected) ... ok
+test_slab_clears_both_flights_and_landing (test_model.Generated.test_slab_clears_both_flights_and_landing) ... ok
+test_storage_divider_tracks_visible_line_and_separate_access (test_model.Generated.test_storage_divider_tracks_visible_line_and_separate_access) ... ok
+test_successive_scissor_flights_do_not_meet_head_on (test_model.Generated.test_successive_scissor_flights_do_not_meet_head_on) ... ok
+test_vertical_gap_and_room_pixels_use_separate_scales (test_model.Generated.test_vertical_gap_and_room_pixels_use_separate_scales) ... ok
+test_pixel_boundary_includes_supported_edges_on_both_axes (test_model.Measurements.test_pixel_boundary_includes_supported_edges_on_both_axes) ... ok
+test_every_auto_gap_has_a_containing_host (test_model.Walls.test_every_auto_gap_has_a_containing_host) ... ok
+test_merge_preserves_reviewed_opening_position_and_type (test_model.Walls.test_merge_preserves_reviewed_opening_position_and_type) ... ok
+test_only_connect_segments_across_declared_gap (test_model.Walls.test_only_connect_segments_across_declared_gap) ... ok
+test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable (test_model.Walls.test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable) ... ok
+test_plain_wall_uses_nearby_measured_edges (test_model.Walls.test_plain_wall_uses_nearby_measured_edges) ... ok
+test_branch_advance_fails_closed (test_upload.Publish.test_branch_advance_fails_closed) ... ok
+test_clipped_ground_is_not_pickable (test_viewer.Viewer.test_clipped_ground_is_not_pickable) ... ok
+test_hidden_labels_are_not_click_targets (test_viewer.Viewer.test_hidden_labels_are_not_click_targets) ... ok
+test_overlay_metadata_matches_current_image_size (test_viewer.Viewer.test_overlay_metadata_matches_current_image_size) ... ok
+test_rebuild_embeds_current_jpegs (test_viewer.Viewer.test_rebuild_embeds_current_jpegs) ... ok
+test_reset_restores_info_and_controls (test_viewer.Viewer.test_reset_restores_info_and_controls) ... ok
+test_shot_works_outside_repository (test_viewer.Viewer.test_shot_works_outside_repository) ... ok
+test_terrace_and_stairs_disclose_assumptions (test_viewer.Viewer.test_terrace_and_stairs_disclose_assumptions) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 42.166s
+
+OK
+待上传 1 个文件
+账号：test
+仓库已存在，直接上传内容
+  [ 1/1] README.md
+TAP version 13
+# Subtest: rendered room triangles exclude the shaft including split rooms
+ok 1 - rendered room triangles exclude the shaft including split rooms
+  ---
+  duration_ms: 137.551291
+  type: 'test'
+  ...
+# Subtest: descending X preserves bottom heights at spatial endpoints
+ok 2 - descending X preserves bottom heights at spatial endpoints
+  ---
+  duration_ms: 9.639042
+  type: 'test'
+  ...
+# Subtest: out-of-range spans never extend a wall
+ok 3 - out-of-range spans never extend a wall
+  ---
+  duration_ms: 0.594375
+  type: 'test'
+  ...
+# Subtest: declared axis and project heights determine door lintel
+ok 4 - declared axis and project heights determine door lintel
+  ---
+  duration_ms: 0.1145
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 286.252417

@@ -1,0 +1,22 @@
+test_hidden_labels_are_not_click_targets (test_viewer.Viewer.test_hidden_labels_are_not_click_targets) ... ok
+test_overlay_metadata_matches_current_image_size (test_viewer.Viewer.test_overlay_metadata_matches_current_image_size) ... FAIL
+
+======================================================================
+FAIL: test_overlay_metadata_matches_current_image_size (test_viewer.Viewer.test_overlay_metadata_matches_current_image_size)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_viewer.py", line 82, in test_overlay_metadata_matches_current_image_size
+    self.assertEqual((f.get('width'),f.get('height')),(800,600))
+AssertionError: Tuples differ: (None, None) != (800, 600)
+
+First differing element 0:
+None
+800
+
+- (None, None)
++ (800, 600)
+
+----------------------------------------------------------------------
+Ran 2 tests in 6.444s
+
+FAILED (failures=1)

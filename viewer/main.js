@@ -108,14 +108,15 @@ function boxMesh(x1, y1, x2, y2, z0, z1, mat, edgeMat) {
   return m;
 }
 function openingHeights(kind, h) {
-  if (kind === 'door') return [0, Math.min(2.1, h)];
-  if (kind === 'slide') return [0, Math.min(2.4, h)];
-  if (kind === 'window') return [0.9, Math.min(2.4, h)];
+  const cfg = GEOM.meta.standards;
+  if (kind === 'door') return [0, Math.min(cfg.door_h, h)];
+  if (kind === 'slide') return [0, Math.min(cfg.slide_head, h)];
+  if (kind === 'window') return [Math.min(cfg.window_sill, h), Math.min(cfg.window_head, h)];
   return [0, h]; // gate / open
 }
 function wallBoxes(rect, h, ops) {
   const [x1, y1, x2, y2] = rect;
-  const alongX = (x2 - x1) >= (y2 - y1);
+  const alongX = ops.length ? ops[0].axis === "x" : (x2 - x1) >= (y2 - y1);
   const a0 = alongX ? x1 : y1, a1 = alongX ? x2 : y2;
   const b0 = alongX ? y1 : x1, b1 = alongX ? y2 : x2;
   const list = ops.map(o => ({ s0: o.span[0], s1: o.span[1], kind: o.kind }))
@@ -128,6 +129,7 @@ function wallBoxes(rect, h, ops) {
   let cur = a0;
   for (const o of list) {
     const s0 = Math.max(cur, o.s0), s1 = Math.min(a1, o.s1);
+    if (s1 <= s0) continue;
     if (s0 > cur) add(cur, s0, 0, h, false);
     const [sill, head] = openingHeights(o.kind, h);
     if (sill > 0) add(s0, s1, 0, sill, false);
@@ -164,6 +166,7 @@ const levelGroups = {};
 const roomMeshes = [];
 const labelItems = [];
 const planMeshes = {};
+const textures = [];
 const slabOccluders = [];
 
 GEOM.levels.forEach((lv) => {
@@ -209,7 +212,7 @@ GEOM.levels.forEach((lv) => {
       if (b.glass) {
         const [x1, y1, x2, y2] = b.r;
         const t = 0.04;
-        const horiz = (x2 - x1) >= (y2 - y1);
+        const horiz = ops[0].axis === "x";
         const r = horiz ? [x1, (y1 + y2) / 2 - t / 2, x2, (y1 + y2) / 2 + t / 2] : [(x1 + x2) / 2 - t / 2, y1, (x1 + x2) / 2 + t / 2, y2];
         const gm = boxMesh(r[0], r[1], r[2], r[3], z0 + b.z0, z0 + b.z1, M.glass, null);
         gm.castShadow = false;
@@ -226,20 +229,22 @@ GEOM.levels.forEach((lv) => {
       g.add(boxMesh(s.x1, s.y1, s.x2, s.y2, s.z - s.t, s.z, M.stair, M.edgeStrong));
       return;
     }
-    const n = s.n, rise = (s.z1 - s.z0) / n;
-    const dx = (s.x_to - s.x_from) / n;
-    for (let i = 1; i < n; i++) {
-      const xa = s.x_from + dx * (i - 1), xb = s.x_from + dx * i;
-      const zt = s.z0 + rise * i;
-      const zbA = Math.max(s.z0, s.z0 + rise * (i - 1) - 0.22);
-      const zbB = Math.max(s.z0, s.z0 + rise * i - 0.22);
-      g.add(stepMesh(Math.min(xa, xb), Math.max(xa, xb), s.y1, s.y2, zbA, zbB, zt, M.stair, M.edgeStrong));
+    for (const t of s.steps) {
+      const reverse = t.xa > t.xb;
+      g.add(stepMesh(Math.min(t.xa, t.xb), Math.max(t.xa, t.xb), s.y1, s.y2,
+        reverse ? t.bottom_to : t.bottom_from, reverse ? t.bottom_from : t.bottom_to,
+        t.top, M.stair, M.edgeStrong));
     }
   });
 
   // 房间地面（可点选 / 功能着色）
   lv.rooms.forEach((r, ri) => {
-    const rg = new THREE.ShapeGeometry(shapeOf(r.poly));
+    const shapes = r.faces.map(face => {
+      const shape = shapeOf(face.poly);
+      shape.holes = face.holes.map(shapeOf);
+      return shape;
+    });
+    const rg = new THREE.ShapeGeometry(shapes);
     rg.rotateX(-Math.PI / 2);
     const base = TYPE_COLOR[r.name] || '#e6e4dd';
     const mat = new THREE.MeshStandardMaterial({ color: base, roughness: 0.95, metalness: 0, clippingPlanes: clipPlanes });
@@ -255,9 +260,12 @@ GEOM.levels.forEach((lv) => {
   // 原图贴图
   const t = GEOM.meta.plans[lv.id];
   const tl = new THREE.TextureLoader();
-  const tex = tl.load(PLANS[lv.id]);
+  let tex;
+  textures.push(new Promise((resolve,reject) => {
+    tex = tl.load(PLANS[lv.id], resolve, undefined, reject);
+  }));
   tex.colorSpace = THREE.SRGBColorSpace;
-  const pw = (800 - 0) / t.sx, ph = 600 / t.sy;
+  const pw = t.width / t.sx, ph = t.height / t.sy;
   const px0 = (0 - t.ox) / t.sx + t.dx, py1 = (t.oy - 0) / t.sy + t.dy;
   const pg = new THREE.PlaneGeometry(pw, ph);
   pg.rotateX(-Math.PI / 2);
@@ -279,7 +287,7 @@ labelItems.forEach((it) => {
   el.className = 'lb';
   el.dataset.level = it.level;
   const a = it.room.label_area;
-  el.innerHTML = `<b>${it.room.name}</b><span>${a ? a.toFixed(1) + 'm²' : '—'}</span>`;
+  el.innerHTML = `<b>${it.room.name}${it.room.inferred ? '（推定）' : ''}</b><span>${a ? a.toFixed(1) + 'm²' : '—'}</span>`;
   el.style.setProperty('--accent', ACCENT[it.level]);
   el.addEventListener('click', () => select(it.level, it.index));
   labelLayer.appendChild(el);
@@ -288,6 +296,7 @@ labelItems.forEach((it) => {
 
 /* ---------- explode / visibility / plan ---------- */
 function applyState() {
+  labTick = 0;
   root.scale.setScalar(state.scale);
   root.updateMatrixWorld(true);
   ORDER.forEach((id, i) => {
@@ -339,11 +348,12 @@ function select(level, index) {
   const box = document.getElementById('info');
   const d = r.label_area ? ((r.area - r.label_area) / r.label_area * 100) : null;
   box.innerHTML = `
-    <div class="ih" style="--accent:${ACCENT[level]}">${lv.name} · ${r.name}</div>
+    <div class="ih" style="--accent:${ACCENT[level]}">${lv.name} · ${r.name}${r.inferred ? '（推定）' : ''}</div>
     <table>
       <tr><td>图面标注</td><td>${r.label_area ? r.label_area.toFixed(1) + ' m²' : '未标注'}</td></tr>
-      <tr><td>模型计算</td><td>${r.area.toFixed(2)} m²</td></tr>
-      <tr><td>偏差</td><td>${d === null ? '—' : (d >= 0 ? '+' : '') + d.toFixed(1) + '%'}</td></tr>
+      <tr><td>平面分区</td><td>${r.area.toFixed(2)} m²</td></tr>
+      <tr><td>扣洞后楼面</td><td>${r.floor_area.toFixed(2)} m²</td></tr>
+      <tr><td>分区偏差</td><td>${d === null ? '—' : (d >= 0 ? '+' : '') + d.toFixed(1) + '%'}</td></tr>
       <tr><td>层高</td><td>${(lv.wall_h + lv.slab_t).toFixed(2)} m（假定）</td></tr>
       <tr><td>楼面标高</td><td>${lv.floor >= 0 ? '+' : ''}${lv.floor.toFixed(2)} m</td></tr>
     </table>
@@ -429,7 +439,7 @@ function updateLabels() {
       const len = dirv.length(); dirv.normalize();
       occRay.set(camera.position, dirv); occRay.far = len - 0.35;
       const hit = occRay.intersectObjects(occluders.filter(o => state.levels[o.userData.lv]), false);
-      it.occluded = hit.length > 0;
+      it.occluded = hit.some(h => clipPlanes.every(p => p.distanceToPoint(h.point) >= 0));
       // 非顶层且未爆炸时，只显示户外空间标签（室内被上层遮挡）
       const top = topVisibleLevel();
       const outdoor = ['花园', '阳台', '露台'].includes(it.room.name);
@@ -447,6 +457,12 @@ function updateLabels() {
   const placed = [];
   items.forEach((o) => {
     const it = o.it;
+    const chosen = state.sel && state.sel.level === it.level && state.sel.index === it.index;
+    if ((it.occluded || it.covered) && !chosen) {
+      it.el.style.opacity = 0;
+      it.el.style.pointerEvents = 'none';
+      return;
+    }
     const lw = it.el.offsetWidth || 70, lh = it.el.offsetHeight || 22;
     let y = o.y, ok = false;
     const step = lh + 3;
@@ -460,6 +476,7 @@ function updateLabels() {
     it.el.style.transform = `translate(-50%,-50%) translate(${o.x.toFixed(1)}px,${y.toFixed(1)}px)`;
     const isSel = state.sel && state.sel.level === it.level && state.sel.index === it.index;
     it.el.style.opacity = ((it.occluded || it.covered || it.hidden) && !isSel) ? 0.0 : 1;
+    it.el.style.pointerEvents = it.hidden && !isSel ? 'none' : 'auto';
     it.el.style.zIndex = String(1000 - Math.round(o.dist));
   });
 }
@@ -507,7 +524,8 @@ canvas.addEventListener('pointerup', e => {
   mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
   ray.setFromCamera(mouse, camera);
   const hits = ray.intersectObjects(roomMeshes.filter(m => state.levels[m.userData.level]), false);
-  if (hits.length) select(hits[0].object.userData.level, hits[0].object.userData.index);
+  const visible = hits.find(h => clipPlanes.every(p => p.distanceToPoint(h.point) >= 0));
+  if (visible) select(visible.object.userData.level, visible.object.userData.index);
 });
 
 /* ---------- UI wiring ---------- */
@@ -524,25 +542,31 @@ document.getElementById('t-cut').addEventListener('change', e => { state.cut = e
 document.getElementById('cutdir').addEventListener('change', e => { state.cutDir = e.target.value; applyState(); });
 document.getElementById('cutpos').addEventListener('input', e => { state.cutPos = +e.target.value; applyState(); });
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+const emptyInfo = document.getElementById('info').innerHTML;
 document.getElementById('reset').addEventListener('click', () => {
   for (const k of ORDER) state.levels[k] = true;
   state.explode = 0; state.cut = false; state.sel = null; state.scale = 1;
-  document.getElementById('t-cut').checked = false;
+  Object.assign(state,{labels:true,tint:true,plan:false,cutDir:'x',cutPos:.5});
+  document.getElementById('info').innerHTML = emptyInfo;
+  syncControls();
   applyState(); setView('iso');
 });
 
 /* ---------- init ---------- */
-document.getElementById('t-labels').checked = state.labels;
-document.getElementById('t-tint').checked = state.tint;
-document.getElementById('t-plan').checked = state.plan;
-document.getElementById('t-cut').checked = state.cut;
-document.getElementById('cutdir').value = state.cutDir;
-document.getElementById('cutpos').value = state.cutPos;
-document.getElementById('scale').value = state.scale;
+function syncControls() {
+  document.getElementById('t-labels').checked = state.labels;
+  document.getElementById('t-tint').checked = state.tint;
+  document.getElementById('t-plan').checked = state.plan;
+  document.getElementById('t-cut').checked = state.cut;
+  document.getElementById('cutdir').value = state.cutDir;
+  document.getElementById('cutpos').value = state.cutPos;
+  document.getElementById('scale').value = state.scale;
+}
+syncControls();
 if (!state.ui) document.body.classList.add('noui');
 if (params.get('view')) setView(params.get('view')); else setView('iso');
 if (params.get('sel')) { const [a, b] = params.get('sel').split(':'); select(a, +b); }
 applyState();
 resize();
 animate();
-window.__ready = true;
+Promise.all(textures).then(() => { renderOnce(); window.__ready = true; });

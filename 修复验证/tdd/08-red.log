@@ -1,0 +1,19 @@
+test_branch_advance_fails_closed (test_upload.Publish.test_branch_advance_fails_closed) ... FAIL
+
+======================================================================
+FAIL: test_branch_advance_fails_closed (test_upload.Publish.test_branch_advance_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_upload.py", line 23, in test_branch_advance_fails_closed
+    with self.assertRaises(SystemExit) as stop:
+AssertionError: SystemExit not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+待上传 1 个文件
+账号：test
+仓库已存在，直接上传内容
+  [ 1/1] README.md
+完成：https://github.com/test/sample

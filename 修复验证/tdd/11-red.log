@@ -1,0 +1,25 @@
+test_pixel_boundary_includes_supported_edges_on_both_axes (test_model.Measurements.test_pixel_boundary_includes_supported_edges_on_both_axes) ... FAIL
+
+======================================================================
+FAIL: test_pixel_boundary_includes_supported_edges_on_both_axes (test_model.Measurements.test_pixel_boundary_includes_supported_edges_on_both_axes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 254, in test_pixel_boundary_includes_supported_edges_on_both_axes
+    self.assertEqual(w[0]['rect'],want)
+AssertionError: Lists differ: [0.2, 1.44, 1.76, 1.56] != [0.2, 1.38, 1.76, 1.62]
+
+First differing element 1:
+1.44
+1.38
+
+- [0.2, 1.44, 1.76, 1.56]
+?         ^^          -
+
++ [0.2, 1.38, 1.76, 1.62]
+?         ^^           +
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

@@ -1,0 +1,14 @@
+test_auto_excludes_degenerate_boxes (test_model.Generated.test_auto_excludes_degenerate_boxes) ... FAIL
+
+======================================================================
+FAIL: test_auto_excludes_degenerate_boxes (test_model.Generated.test_auto_excludes_degenerate_boxes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 167, in test_auto_excludes_degenerate_boxes
+    self.assertGreater(box(*w['rect']).area,0)
+AssertionError: 0.0 not greater than 0
+
+----------------------------------------------------------------------
+Ran 1 test in 2.443s
+
+FAILED (failures=1)

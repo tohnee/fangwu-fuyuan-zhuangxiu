@@ -1,46 +1,132 @@
-# -*- coding: utf-8 -*-
-"""校验：把模型墙体反算回原图像素，统计与原图墙体掩膜的重合度"""
-import json, os, sys
+"""检查几何约束，另报墙截面与清理后像素掩膜的一致性。"""
+
+import json
+import sys
+from itertools import combinations
+from pathlib import Path
 import numpy as np
-from PIL import Image
-from scipy import ndimage
+from shapely import contains_xy
+from shapely.geometry import Polygon, box
+from shapely.ops import unary_union
+import plan2model as model
+from compare import section
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
 
 
-def _resolve(p):
-    """图片路径：相对仓库根目录"""
-    return p if os.path.isabs(p) else os.path.join(ROOT, p)
-CFG = json.load(open(os.path.join(HERE, 'config.json')))
-G = json.load(open(os.path.join(HERE, 'geom.json')))
+def validate(g):
+    levels = g["levels"]
+    cfg = model.CFG["levels"]
+    mode = g["meta"]["wall_source"]
+    require(mode in ("merge", "auto", "curated"), "未知墙模式")
+    require([l["id"] for l in levels] == [l["id"] for l in cfg], "楼层缺失或顺序错误")
+    for i, (lv, src) in enumerate(zip(levels, cfg)):
+        name = lv["id"]
+        require(lv["floor"] == src["floor"], name + " 楼面标高不符")
+        walls, ops = lv["walls"], lv["openings"]
+        f = lv["frame"]
+        require(walls and all(box(*w["rect"]).area > 0 for w in walls), name + " 无效墙")
+        if mode != "auto":
+            ref, expected = model.walls_from_curated({}, model.Frame(**f), src)
+            require(len(walls) == len(ref) and ops == expected, name + " 人工墙或洞口不符")
+            for o in ops:
+                j = o["wall"]
+                require(walls[j]["rect"] == ref[j]["rect"], name + " 宿主偏移")
+        solid = section(lv) if mode != "auto" else None
+        for o in ops:
+            j = o["wall"]
+            require(0 <= j < len(walls), name + " 洞口索引错误")
+            a = int(o["axis"] == "y")
+            r = walls[j]["rect"]
+            lo, hi = o["span"]
+            require(
+                walls[j]["axis"] == o["axis"] and r[a] <= lo < hi <= r[a + 2], name + " 洞口越界"
+            )
 
-for lv, gl in zip(CFG['levels'], G['levels']):
-    a = np.asarray(Image.open(_resolve(lv['image'])).convert('RGB')).astype(np.int32)
-    lum = 0.299 * a[:, :, 0] + 0.587 * a[:, :, 1] + 0.114 * a[:, :, 2]
-    sat = a.max(axis=2) - a.min(axis=2)
-    wall = (sat < 100) & (lum > 95) & (lum < 170)
-    wall_d = ndimage.binary_dilation(wall, np.ones((3, 3), bool))
-    f = gl['frame']
-    tot = hit = 0
-    rows = []
-    ops = {o['wall'] for o in gl['openings']}
-    for i, w in enumerate(gl['walls']):
-        x1, y1, x2, y2 = w['rect']
-        px1 = (x1 - f['dx']) * f['sx'] + f['ox']
-        px2 = (x2 - f['dx']) * f['sx'] + f['ox']
-        py1 = f['oy'] - (y2 - f['dy']) * f['sy']
-        py2 = f['oy'] - (y1 - f['dy']) * f['sy']
-        px1, px2 = int(round(min(px1, px2))), int(round(max(px1, px2)))
-        py1, py2 = int(round(min(py1, py2))), int(round(max(py1, py2)))
-        sub = wall_d[max(0, py1):py2 + 1, max(0, px1):px2 + 1]
-        if sub.size == 0:
-            continue
-        rows.append((round(float(sub.mean()), 2), (px1, py1, px2, py2), i in ops))
-        tot += sub.size
-        hit += sub.sum()
-    solid = [r for r in rows if not r[2]]
-    print('%-3s 全部 %.1f%% | 无洞口实墙 %.1f%% (n=%d) | 最差 3 片 %s' % (
-        lv['id'], 100 * hit / max(1, tot),
-        100 * sum(r[0] for r in solid) / max(1, len(solid)), len(solid),
-        sorted(rows)[:3]))
+            if solid is not None:
+                aperture = r.copy()
+                aperture[a], aperture[a + 2] = lo, hi
+                require(solid.intersection(box(*aperture)).area < 1e-7, name + " 洞口被遮挡")
+
+        rooms = lv["rooms"]
+        require(len(rooms) == len(src["rooms_px"]), name + " 房间数量不符")
+        regions = [Polygon(r["poly"]) for r in rooms]
+        for a, b in combinations(regions, 2):
+            require(a.intersection(b).area < 1e-6, name + " 分区重叠")
+        slab = Polygon(lv["slab"])
+        holes = unary_union([box(*h) for h in lv["holes"]])
+        require(slab.covers(holes) or holes.is_empty, name + " 井口超出主板")
+        surface = unary_union([slab] + [Polygon(e["poly"]) for e in lv["extra"]]).difference(holes)
+        for r, reg in zip(rooms, regions):
+            face = unary_union([Polygon(p["poly"], p["holes"]) for p in r["faces"]])
+            require(
+                face.symmetric_difference(reg.intersection(surface)).area < 1e-6
+                and abs(reg.area - r["area"]) <= 0.00501
+                and abs(face.area - r["floor_area"]) <= 0.00051,
+                name + " 房间面或面积错误",
+            )
+
+        stairs = lv["stairs"]
+        require(len(stairs) == [1, 3, 3, 0][i], name + " 楼梯构件数量错误")
+        if i:
+            footprints = levels[i - 1]["stairs"]
+            for s in footprints:
+                a, b = (s["x1"], s["x2"]) if s["kind"] == "landing" else (s["x_from"], s["x_to"])
+                require(holes.covers(box(a, s["y1"], b, s["y2"])), name + " 板底遮挡楼梯")
+        if stairs:
+            flights = [s for s in stairs if s["kind"] == "flight"]
+            require(
+                flights[0]["z0"] == lv["floor"] and flights[-1]["z1"] == levels[i + 1]["floor"],
+                name + " 起止标高不连续",
+            )
+            if len(stairs) == 3:
+                platform, first, last = stairs
+                require(
+                    platform["z"] == first["z1"] == last["z0"]
+                    and first["x_to"] == platform["x2"] == last["x_from"],
+                    name + " 中间平台断开",
+                )
+        for s in stairs:
+            a, b = (s["x1"], s["x2"]) if s["kind"] == "landing" else (s["x_from"], s["x_to"])
+            if solid is not None:
+                require(
+                    solid.intersection(box(a, s["y1"], b, s["y2"])).area < 1e-7,
+                    name + " 梯段与墙冲突",
+                )
+            if s["kind"] != "flight":
+                continue
+            steps = s["steps"]
+            require(len(steps) == s["n"] - 1, name + " 踏面丢失")
+            x = s["x_from"]
+            for j, t in enumerate(steps, 1):
+                require(
+                    abs(t["xa"] - x) < 1e-6
+                    and abs(t["xb"] - x) >= 0.22 - 1e-6
+                    and abs(t["top"] - s["z0"] - j * s["riser"]) < 1e-6,
+                    name + " 踏面断裂或尺寸错误",
+                )
+                x = t["xb"]
+            require(abs(x - s["x_to"]) < 1e-6, name + " 梯段未闭合")
+            if s["y2"] - s["y1"] < model.STD["stair"]["flight_w"] - 1e-6:
+                print(name, "警告：推定净宽不足配置值，需复尺")
+        _, lum, sat = model.E.load(model._resolve(src["image"]))
+        mask = model.E.clean_mask(model.E.wall_mask(lum, sat))
+        y, x = np.ogrid[: mask.shape[0], : mask.shape[1]]
+        pred = contains_xy(
+            section(lv), (x - f["ox"]) / f["sx"] + f["dx"], (f["oy"] - y) / f["sy"] + f["dy"]
+        )
+        hit = (mask & pred).sum()
+        print(
+            f"{name} 墙掩膜 P={hit / max(1, pred.sum()):.2%} R={hit / max(1, mask.sum()):.2%} "
+            f"IoU={hit / max(1, (mask | pred).sum()):.2%}"
+        )
+
+
+if __name__ == "__main__":
+    try:
+        validate(json.loads(Path(__file__).with_name("geom.json").read_text()))
+    except (KeyError, IndexError, ValueError, TypeError, OSError) as exc:
+        sys.exit(f"校验失败：{exc}")

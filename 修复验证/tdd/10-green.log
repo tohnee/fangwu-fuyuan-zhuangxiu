@@ -1,0 +1,11 @@
+test_bad_mode_not_silently_merged (test_checks.Checks.test_bad_mode_not_silently_merged) ... ok
+test_compare_does_not_reuse_stale_model (test_checks.Checks.test_compare_does_not_reuse_stale_model) ... ok
+test_compare_is_read_only (test_checks.Checks.test_compare_is_read_only) ... ok
+test_good_model_reports_two_way_metric (test_checks.Checks.test_good_model_reports_two_way_metric) ... ok
+test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) ... ok
+test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 10.354s
+
+OK

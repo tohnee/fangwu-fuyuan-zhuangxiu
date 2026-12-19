@@ -1,0 +1,46 @@
+test_directed_steps_span_each_run (test_model.Generated.test_directed_steps_span_each_run) ... FAIL
+test_short_core_rejected (test_model.Generated.test_short_core_rejected) ... FAIL
+test_slab_clears_both_flights_and_landing (test_model.Generated.test_slab_clears_both_flights_and_landing) ... FAIL
+test_successive_scissor_flights_do_not_meet_head_on (test_model.Generated.test_successive_scissor_flights_do_not_meet_head_on) ... FAIL
+test_every_auto_gap_has_a_containing_host (test_model.Walls.test_every_auto_gap_has_a_containing_host) ... ok
+test_merge_preserves_reviewed_opening_position_and_type (test_model.Walls.test_merge_preserves_reviewed_opening_position_and_type) ... ok
+test_only_connect_segments_across_declared_gap (test_model.Walls.test_only_connect_segments_across_declared_gap) ... ok
+test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable (test_model.Walls.test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable) ... ok
+test_plain_wall_uses_nearby_measured_edges (test_model.Walls.test_plain_wall_uses_nearby_measured_edges) ... ok
+
+======================================================================
+FAIL: test_directed_steps_span_each_run (test_model.Generated.test_directed_steps_span_each_run)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 84, in test_directed_steps_span_each_run
+    self.assertEqual(len(steps),s['n']-1)
+AssertionError: 0 != 13
+
+======================================================================
+FAIL: test_short_core_rejected (test_model.Generated.test_short_core_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 110, in test_short_core_rejected
+    with self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_slab_clears_both_flights_and_landing (test_model.Generated.test_slab_clears_both_flights_and_landing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 101, in test_slab_clears_both_flights_and_landing
+    self.assertLess(footprint.difference(holes).area,1e-6)
+AssertionError: 1.7999999999999983 not less than 1e-06
+
+======================================================================
+FAIL: test_successive_scissor_flights_do_not_meet_head_on (test_model.Generated.test_successive_scissor_flights_do_not_meet_head_on)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 107, in test_successive_scissor_flights_do_not_meet_head_on
+    self.assertTrue(last['y2']<=first['y1'] or first['y2']<=last['y1'])
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 9 tests in 3.368s
+
+FAILED (failures=4)

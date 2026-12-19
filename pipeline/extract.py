@@ -263,7 +263,7 @@ def snap(val, ticks, tol=1.6):
 
 
 # ------------------------------------------------------------------ 4 墙线 + 洞口
-def build_lines(walls, scale):
+def build_lines(walls, scale, sy=None):
     """把墙体矩形按厚度带聚类成墙线；沿墙线方向大间隙(>3.6m)处拆分"""
     lines = []
     for orient in ('h', 'v'):
@@ -290,7 +290,7 @@ def build_lines(walls, scale):
                 prev = cur[-1]
                 pe = prev['rect'][2] if orient == 'h' else prev['rect'][3]
                 cs = w['rect'][0] if orient == 'h' else w['rect'][1]
-                if (cs - pe) / scale > 3.6:
+                if (cs - pe) / (sy if orient == "v" and sy else scale) > 3.6:
                     lines.append(dict(orient=orient, b0=g['b0'], b1=g['b1'], walls=cur))
                     cur = [w]
                 else:
@@ -408,7 +408,6 @@ def classify_gap(lum, raw, a0, a1, b0, b1, orient):
     w = max(1, a1i - a0i)
     if orient == 'h':
         reg = lum[b0i:b1i + 1, a0i:a1i + 1]
-        sat = None
         near = raw[max(0, b0i - w - 3):b1i + w + 4, max(0, a0i - 3):a1i + 4]
     else:
         reg = lum[a0i:a1i + 1, b0i:b1i + 1]
@@ -425,7 +424,7 @@ def classify_gap(lum, raw, a0, a1, b0, b1, orient):
     return 'open'
 
 
-def extract_walls(lum, sat, chains, bbox, scale):
+def extract_walls(lum, sat, chains, bbox, scale, sy=None):
     m = clean_mask(wall_mask(lum, sat))
     x0, y0, x1, y1 = bbox
     m[:, :x0] = False
@@ -442,9 +441,9 @@ def extract_walls(lum, sat, chains, bbox, scale):
     xt = [t for k in ('top', 'bottom') if k in chains for t in chains[k]['ticks']]
     yt = [t for k in ('left', 'right') if k in chains for t in chains[k]['ticks']]
     out = []
-    for ln in build_lines(walls, scale):
+    for ln in build_lines(walls, scale, sy):
         perp = vs if ln['orient'] == 'h' else hs
-        g = line_geometry(ln, m, lum, raw, scale, xt, yt, perp)
+        g = line_geometry(ln, m, lum, raw, (sy or scale) if ln["orient"]=="v" else scale, xt, yt, perp)
         if g:
             out.append(g)
     return propagate_openings(out)
@@ -466,7 +465,7 @@ def trace_polygon(reg):
     return pts if len(pts) >= 3 else None
 
 
-def extract_rooms(lum, sat, lines, bbox, rooms_cfg, scale, splits=None):
+def extract_rooms(lum, sat, lines, bbox, rooms_cfg, scale, splits=None, sy=None):
     """洞口填实 -> 楼板区域；按标签位置做测地 Voronoi（墙为屏障）划分房间"""
     x0, y0, x1, y1 = bbox
     sep = clean_mask(wall_mask(lum, sat)).copy()
@@ -529,7 +528,7 @@ def extract_rooms(lum, sat, lines, bbox, rooms_cfg, scale, splits=None):
     for i, rc in enumerate(rooms_cfg, start=1):
         reg = (lab == i)
         poly = rc.get('poly_px')
-        px_area = float(reg.sum()) / (scale ** 2) if reg.any() else None
+        px_area = float(reg.sum()) / (scale * (sy or scale)) if reg.any() else None
         if poly is None and reg.any():
             poly = trace_polygon(reg)
         out.append(dict(name=rc['name'], area=rc.get('area'), poly=poly,
@@ -544,8 +543,8 @@ def process_level(lv):
     chains = extract_scale(lum, bbox, lv['chains'])
     sx = chains['top']['scale'] if 'top' in chains else chains['bottom']['scale']
     sy = chains['left']['scale'] if 'left' in chains else chains['right']['scale']
-    lines = extract_walls(lum, sat, chains, bbox, sx)
-    rooms, lab = extract_rooms(lum, sat, lines, bbox, lv['rooms'], sx, lv.get('splits'))
+    lines = extract_walls(lum, sat, chains, bbox, sx, sy)
+    rooms, lab = extract_rooms(lum, sat, lines, bbox, lv['rooms'], sx, lv.get('splits'), sy=sy)
     return dict(lum=lum, sat=sat, bbox=bbox, chains=chains, sx=sx, sy=sy,
                 lines=lines, rooms=rooms)
 

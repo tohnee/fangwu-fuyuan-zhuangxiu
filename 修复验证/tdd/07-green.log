@@ -1,0 +1,12 @@
+test_clipped_ground_is_not_pickable (test_viewer.Viewer.test_clipped_ground_is_not_pickable) ... ok
+test_hidden_labels_are_not_click_targets (test_viewer.Viewer.test_hidden_labels_are_not_click_targets) ... ok
+test_overlay_metadata_matches_current_image_size (test_viewer.Viewer.test_overlay_metadata_matches_current_image_size) ... ok
+test_rebuild_embeds_current_jpegs (test_viewer.Viewer.test_rebuild_embeds_current_jpegs) ... ok
+test_reset_restores_info_and_controls (test_viewer.Viewer.test_reset_restores_info_and_controls) ... ok
+test_shot_works_outside_repository (test_viewer.Viewer.test_shot_works_outside_repository) ... ok
+test_terrace_and_stairs_disclose_assumptions (test_viewer.Viewer.test_terrace_and_stairs_disclose_assumptions) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 16.487s
+
+OK

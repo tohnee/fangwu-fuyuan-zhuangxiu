@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: rendered room triangles exclude the shaft including split rooms
+ok 1 - rendered room triangles exclude the shaft including split rooms
+  ---
+  duration_ms: 24.99875
+  type: 'test'
+  ...
+# Subtest: descending X preserves bottom heights at spatial endpoints
+ok 2 - descending X preserves bottom heights at spatial endpoints
+  ---
+  duration_ms: 1.335083
+  type: 'test'
+  ...
+# Subtest: out-of-range spans never extend a wall
+ok 3 - out-of-range spans never extend a wall
+  ---
+  duration_ms: 0.510167
+  type: 'test'
+  ...
+# Subtest: declared axis and project heights determine door lintel
+ok 4 - declared axis and project heights determine door lintel
+  ---
+  duration_ms: 0.109916
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 72.182875

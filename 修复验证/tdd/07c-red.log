@@ -1,0 +1,14 @@
+test_hidden_labels_are_not_click_targets (test_viewer.Viewer.test_hidden_labels_are_not_click_targets) ... FAIL
+
+======================================================================
+FAIL: test_hidden_labels_are_not_click_targets (test_viewer.Viewer.test_hidden_labels_are_not_click_targets)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_viewer.py", line 50, in test_hidden_labels_are_not_click_targets
+    self.assertEqual(pg.evaluate("""[...document.querySelectorAll('.lb')].filter(e=>{
+AssertionError: 17 != 0
+
+----------------------------------------------------------------------
+Ran 1 test in 5.534s
+
+FAILED (failures=1)

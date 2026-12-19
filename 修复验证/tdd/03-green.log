@@ -1,0 +1,42 @@
+test_directed_steps_span_each_run (test_model.Generated.test_directed_steps_span_each_run) ... ok
+test_short_core_rejected (test_model.Generated.test_short_core_rejected) ... ok
+test_slab_clears_both_flights_and_landing (test_model.Generated.test_slab_clears_both_flights_and_landing) ... ok
+test_successive_scissor_flights_do_not_meet_head_on (test_model.Generated.test_successive_scissor_flights_do_not_meet_head_on) ... ok
+test_every_auto_gap_has_a_containing_host (test_model.Walls.test_every_auto_gap_has_a_containing_host) ... ok
+test_merge_preserves_reviewed_opening_position_and_type (test_model.Walls.test_merge_preserves_reviewed_opening_position_and_type) ... ok
+test_only_connect_segments_across_declared_gap (test_model.Walls.test_only_connect_segments_across_declared_gap) ... ok
+test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable (test_model.Walls.test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable) ... ok
+test_plain_wall_uses_nearby_measured_edges (test_model.Walls.test_plain_wall_uses_nearby_measured_edges) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 3.620s
+
+OK
+TAP version 13
+# Subtest: descending X preserves bottom heights at spatial endpoints
+ok 1 - descending X preserves bottom heights at spatial endpoints
+  ---
+  duration_ms: 1.278334
+  type: 'test'
+  ...
+# Subtest: out-of-range spans never extend a wall
+ok 2 - out-of-range spans never extend a wall
+  ---
+  duration_ms: 0.567834
+  type: 'test'
+  ...
+# Subtest: declared axis and project heights determine door lintel
+ok 3 - declared axis and project heights determine door lintel
+  ---
+  duration_ms: 0.112708
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 49.043334

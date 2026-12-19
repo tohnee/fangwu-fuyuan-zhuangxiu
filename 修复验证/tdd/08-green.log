@@ -1,0 +1,10 @@
+test_branch_advance_fails_closed (test_upload.Publish.test_branch_advance_fails_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+待上传 1 个文件
+账号：test
+仓库已存在，直接上传内容
+  [ 1/1] README.md

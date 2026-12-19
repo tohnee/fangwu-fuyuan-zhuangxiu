@@ -1,0 +1,42 @@
+test_collision_between_stair_footprint_and_walls (test_model.Generated.test_collision_between_stair_footprint_and_walls) ...
+  test_collision_between_stair_footprint_and_walls (test_model.Generated.test_collision_between_stair_footprint_and_walls) [B2] ... FAIL
+  test_collision_between_stair_footprint_and_walls (test_model.Generated.test_collision_between_stair_footprint_and_walls) [B1] ... FAIL
+  test_collision_between_stair_footprint_and_walls (test_model.Generated.test_collision_between_stair_footprint_and_walls) [F1] ... FAIL
+test_collision_between_window_or_door_and_second_wall (test_model.Generated.test_collision_between_window_or_door_and_second_wall) ... FAIL
+
+======================================================================
+FAIL: test_collision_between_stair_footprint_and_walls (test_model.Generated.test_collision_between_stair_footprint_and_walls) [B2]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 188, in test_collision_between_stair_footprint_and_walls
+    self.assertLess(p.intersection(box(*w['rect'])).area,1e-7,(l['id'],i))
+AssertionError: 0.0014100000000000527 not less than 1e-07 : ('B2', 2)
+
+======================================================================
+FAIL: test_collision_between_stair_footprint_and_walls (test_model.Generated.test_collision_between_stair_footprint_and_walls) [B1]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 188, in test_collision_between_stair_footprint_and_walls
+    self.assertLess(p.intersection(box(*w['rect'])).area,1e-7,(l['id'],i))
+AssertionError: 0.05693200000000019 not less than 1e-07 : ('B1', 7)
+
+======================================================================
+FAIL: test_collision_between_stair_footprint_and_walls (test_model.Generated.test_collision_between_stair_footprint_and_walls) [F1]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 188, in test_collision_between_stair_footprint_and_walls
+    self.assertLess(p.intersection(box(*w['rect'])).area,1e-7,(l['id'],i))
+AssertionError: 0.07867200000000088 not less than 1e-07 : ('F1', 24)
+
+======================================================================
+FAIL: test_collision_between_window_or_door_and_second_wall (test_model.Generated.test_collision_between_window_or_door_and_second_wall)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 178, in test_collision_between_window_or_door_and_second_wall
+    self.assertLess(box(*r).intersection(box(*w['rect'])).area,1e-7,
+AssertionError: 0.015987000000000175 not less than 1e-07 : ('F2', {'wall': 7, 'axis': 'x', 'source': 'curated', 'span': [7.024, 7.534], 'kind': 'window'}, 6)
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.953s
+
+FAILED (failures=4)

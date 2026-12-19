@@ -1,0 +1,14 @@
+test_matched_wall_cannot_obstruct_a_reviewed_opening (test_model.Balcony.test_matched_wall_cannot_obstruct_a_reviewed_opening) ... FAIL
+
+======================================================================
+FAIL: test_matched_wall_cannot_obstruct_a_reviewed_opening (test_model.Balcony.test_matched_wall_cannot_obstruct_a_reviewed_opening)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 278, in test_matched_wall_cannot_obstruct_a_reviewed_opening
+    self.assertLessEqual(walls[0]['rect'][2],.08)
+AssertionError: 0.12 not less than or equal to 0.08
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

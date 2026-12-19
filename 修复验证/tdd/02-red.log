@@ -1,0 +1,48 @@
+test_every_auto_gap_has_a_containing_host (test_model.Walls.test_every_auto_gap_has_a_containing_host) ... ok
+test_merge_preserves_reviewed_opening_position_and_type (test_model.Walls.test_merge_preserves_reviewed_opening_position_and_type) ... FAIL
+test_only_connect_segments_across_declared_gap (test_model.Walls.test_only_connect_segments_across_declared_gap) ... ok
+test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable (test_model.Walls.test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable) ... FAIL
+test_plain_wall_uses_nearby_measured_edges (test_model.Walls.test_plain_wall_uses_nearby_measured_edges) ... FAIL
+
+======================================================================
+FAIL: test_merge_preserves_reviewed_opening_position_and_type (test_model.Walls.test_merge_preserves_reviewed_opening_position_and_type)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 42, in test_merge_preserves_reviewed_opening_position_and_type
+    self.assertEqual(locations(walls,ops),locations(refs,expected),l['id'])
+AssertionError: Lists differ: [('x', 'door', [3.887, 4.778], [2.808, 15.244, 5.297, 15.483])] != [('x', 'door', [3.887, 4.778], [-0.099, 7.637, 5.291, 7.814])]
+
+First differing element 0:
+('x', 'door', [3.887, 4.778], [2.808, 15.244, 5.297, 15.483])
+('x', 'door', [3.887, 4.778], [-0.099, 7.637, 5.291, 7.814])
+
+- [('x', 'door', [3.887, 4.778], [2.808, 15.244, 5.297, 15.483])]
+?                                 ^ - ^  ^^ ^^^       ^^ -- --
+
++ [('x', 'door', [3.887, 4.778], [-0.099, 7.637, 5.291, 7.814])]
+?                                 ^^  ^^  ^ ^^^      +++ ^^
+ : B2
+
+======================================================================
+FAIL: test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable (test_model.Walls.test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 49, in test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable
+    self.assertEqual(len(o),2)
+AssertionError: 4 != 2
+
+======================================================================
+FAIL: test_plain_wall_uses_nearby_measured_edges (test_model.Walls.test_plain_wall_uses_nearby_measured_edges)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_model.py", line 58, in test_plain_wall_uses_nearby_measured_edges
+    self.assertEqual(w[0].get('source'),'auto-matched')
+AssertionError: 'auto' != 'auto-matched'
+- auto
++ auto-matched
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.388s
+
+FAILED (failures=3)

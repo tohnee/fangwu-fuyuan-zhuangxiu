@@ -1,0 +1,32 @@
+test_every_auto_gap_has_a_containing_host (test_model.Walls.test_every_auto_gap_has_a_containing_host) ... ok
+test_merge_preserves_reviewed_opening_position_and_type (test_model.Walls.test_merge_preserves_reviewed_opening_position_and_type) ... ok
+test_only_connect_segments_across_declared_gap (test_model.Walls.test_only_connect_segments_across_declared_gap) ... ok
+test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable (test_model.Walls.test_parallel_doors_remain_distinct_and_unconfirmed_gaps_are_auditable) ... ok
+test_plain_wall_uses_nearby_measured_edges (test_model.Walls.test_plain_wall_uses_nearby_measured_edges) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.630s
+
+OK
+TAP version 13
+# Subtest: out-of-range spans never extend a wall
+ok 1 - out-of-range spans never extend a wall
+  ---
+  duration_ms: 0.5125
+  type: 'test'
+  ...
+# Subtest: declared axis and project heights determine door lintel
+ok 2 - declared axis and project heights determine door lintel
+  ---
+  duration_ms: 0.104958
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 52.976125

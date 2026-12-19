@@ -135,14 +135,11 @@ def main():
     if st != 201:
         print('commit 失败 %s：%s' % (st, commit.get('message'))); sys.exit(1)
 
-    # 6) 建/更新分支
-    st, ref = req('POST', '/repos/%s/git/refs' % full, token,
-                  {'ref': 'refs/heads/' + a.branch, 'sha': commit['sha']})
-    if st not in (201, 200):
-        st, ref = req('PATCH', '/repos/%s/git/refs/heads/%s' % (full, a.branch), token,
-                      {'sha': commit['sha'], 'force': True})
-        if st not in (200, 201):
-            print('分支失败 %s：%s' % (st, ref.get('message'))); sys.exit(1)
+    # 前面已读取分支或创建初始提交，只允许快进。
+    st, ref = req('PATCH', '/repos/%s/git/refs/heads/%s' % (full, a.branch), token,
+                  {'sha': commit['sha'], 'force': False})
+    if st != 200:
+        sys.exit('分支更新失败，请检查远端变更 %s：%s' % (st, ref.get('message')))
     print('完成：https://github.com/%s/%s' % (owner, a.repo))
 
 

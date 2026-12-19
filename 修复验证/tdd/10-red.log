@@ -1,0 +1,51 @@
+test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) ...
+  test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) [blocked] ... FAIL
+  test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) [landing] ... FAIL
+  test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) [floor_z] ... FAIL
+  test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) [stair_top] ... FAIL
+  test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) [clearance] ... FAIL
+
+======================================================================
+FAIL: test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) [blocked]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 85, in test_misplaced_wall_and_stair_are_rejected
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) [landing]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 85, in test_misplaced_wall_and_stair_are_rejected
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) [floor_z]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 85, in test_misplaced_wall_and_stair_are_rejected
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) [stair_top]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 85, in test_misplaced_wall_and_stair_are_rejected
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_misplaced_wall_and_stair_are_rejected (test_checks.Checks.test_misplaced_wall_and_stair_are_rejected) [clearance]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 85, in test_misplaced_wall_and_stair_are_rejected
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+----------------------------------------------------------------------
+Ran 1 test in 5.225s
+
+FAILED (failures=5)

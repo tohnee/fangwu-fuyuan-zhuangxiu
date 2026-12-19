@@ -1,0 +1,132 @@
+test_bad_mode_not_silently_merged (test_checks.Checks.test_bad_mode_not_silently_merged) ... FAIL
+test_compare_does_not_reuse_stale_model (test_checks.Checks.test_compare_does_not_reuse_stale_model) ... FAIL
+test_compare_is_read_only (test_checks.Checks.test_compare_is_read_only) ... FAIL
+test_good_model_reports_two_way_metric (test_checks.Checks.test_good_model_reports_two_way_metric) ... FAIL
+test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) ...
+  test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [stairs] ... FAIL
+  test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [holes] ... FAIL
+  test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [rooms] ... FAIL
+  test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [openings] ... FAIL
+  test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [walls] ... FAIL
+  test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [span] ... FAIL
+  test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [step] ... FAIL
+  test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [floor] ... FAIL
+  test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [overlap] ... FAIL
+  test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [host] ... FAIL
+
+======================================================================
+FAIL: test_bad_mode_not_silently_merged (test_checks.Checks.test_bad_mode_not_silently_merged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 48, in test_bad_mode_not_silently_merged
+    self.assertNotEqual(self.run_script('plan2model','--walls','typo').returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_compare_does_not_reuse_stale_model (test_checks.Checks.test_compare_does_not_reuse_stale_model)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 45, in test_compare_does_not_reuse_stale_model
+    self.assertNotEqual(self.run_script('compare').returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_compare_is_read_only (test_checks.Checks.test_compare_is_read_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 37, in test_compare_is_read_only
+    self.assertEqual(self.viewer.read_bytes()==self.original,True)
+AssertionError: False != True
+
+======================================================================
+FAIL: test_good_model_reports_two_way_metric (test_checks.Checks.test_good_model_reports_two_way_metric)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 69, in test_good_model_reports_two_way_metric
+    self.assertIn('IoU',r.stdout)
+AssertionError: 'IoU' not found in 'B2  全部 96.6% | 无洞口实墙 96.0% (n=7) | 最差 3 片 [(0.72, (279, 176, 473, 183), False), (0.97, (279, 480, 521, 488), True), (1.0, (278, 175, 289, 489), False)]\nB1  全部 92.6% | 无洞口实墙 95.6% (n=14) | 最差 3 片 [(0.62, (376, 214, 380, 277), True), (0.71, (251, 504, 377, 509), False), (0.78, (251, 275, 372, 281), False)]\nF1  全部 71.3% | 无洞口实墙 83.0% (n=18) | 最差 3 片 [(0.06, (492, 379, 496, 545), False), (0.12, (303, 442, 307, 545), False), (0.19, (303, 541, 496, 545), True)]\nF2  全部 86.4% | 无洞口实墙 89.3% (n=14) | 最差 3 片 [(0.34, (435, 67, 439, 121), False), (0.41, (286, 528, 513, 533), True), (0.68, (347, 341, 350, 393), False)]\n'
+
+======================================================================
+FAIL: test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [stairs]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 63, in test_validation_rejects_structural_corruption
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [holes]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 63, in test_validation_rejects_structural_corruption
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [rooms]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 63, in test_validation_rejects_structural_corruption
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [openings]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 63, in test_validation_rejects_structural_corruption
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [walls]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 63, in test_validation_rejects_structural_corruption
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [span]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 63, in test_validation_rejects_structural_corruption
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [step]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 63, in test_validation_rejects_structural_corruption
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [floor]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 63, in test_validation_rejects_structural_corruption
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [overlap]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 63, in test_validation_rejects_structural_corruption
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_validation_rejects_structural_corruption (test_checks.Checks.test_validation_rejects_structural_corruption) [host]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_checks.py", line 63, in test_validation_rejects_structural_corruption
+    self.assertNotEqual(r.returncode,0)
+AssertionError: 0 == 0
+
+----------------------------------------------------------------------
+Ran 5 tests in 12.874s
+
+FAILED (failures=14)
