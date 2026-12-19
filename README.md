@@ -1,5 +1,7 @@
 # 叠墅四层立体复原
 
+**[在线查看四层三维模型](https://tohnee.github.io/fangwu-fuyuan-zhuangxiu/after.html)** · **[查看 14 组修复前后对照](https://tohnee.github.io/fangwu-fuyuan-zhuangxiu/)** · [打开原版模型](https://tohnee.github.io/fangwu-fuyuan-zhuangxiu/before.html)
+
 用四张平面图、人工校对配置和图像边缘检测生成交互式三维白模。双击 [离线模型](dist/叠墅4层立体复原.html) 即可查看，需支持 WebGL 的浏览器。原图内嵌，分享前应确认使用范围。
 
 [修复报告](修复验证/修复报告.md) · [14 组前后对照](修复验证/修复对照.html) · [分层指标](修复验证/metrics.csv) · [全部回归测试日志](修复验证/tdd/final.log)
@@ -37,6 +39,18 @@ node --test tests/*.cjs
 - `pipeline/validate.py` 检查分区、洞口、梯段、平台、楼板及房间三角化前的面。merge 与 curated 还检查配置对应和遮挡。遮挡检查使用 1 m 高截面，未模拟行人或全部净空。程序分别报告墙截面相对清理后墙体掩膜的精确率、召回率和 IoU。模型自身的图像输入不能充当独立真值。
 - `viewer/build.py` 从配置指定的图片生成 plans.json，核对原图像素尺寸后打包。图片内容变化时应重新跑完整流水线。shot.py 默认离线渲染 14 组场景，也可指定场景名。
 - `tests/` 包含实图、合成几何、故障注入、浏览器交互及离线发布边界测试。上传测试用本地替身模拟并发修改，不访问远端。
+
+## 自动部署
+
+每次推送到 `main` 后，[GitHub Actions](https://github.com/tohnee/fangwu-fuyuan-zhuangxiu/actions/workflows/pages.yml) 会检查并发布下面三个已生成的 HTML 文件。也可以在工作流页面选择 `main` 手动部署。
+
+| 在线页面 | 仓库中的发布文件 |
+|---|---|
+| 前后对照首页 | `修复验证/修复对照.html` |
+| 新版模型 `after.html` | `dist/叠墅4层立体复原.html` |
+| 原版模型 `before.html` | `修复验证/before.html` |
+
+工作流只发布静态文件。修改建模或查看器源码后，请按上面的步骤重新生成并提交新版 HTML。更新对照截图或指标后，在 `修复验证` 目录运行 `python3 gallery.py` 并提交更新的对照页。
 
 ## 数据解释
 
